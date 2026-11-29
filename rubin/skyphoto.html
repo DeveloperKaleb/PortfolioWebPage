@@ -13,9 +13,9 @@
     <meta name="theme-color" content="#3b3026" />
     <!-- Night mode decides before the page paints (rubin/night.js), so a phone at night
          never flashes the day colours. -->
-    <script src="/PortfolioWebPage/rubin/night.js?v=20261127-2103"></script>
-    <link href="/PortfolioWebPage/vendor/normalize.css?v=20261127-2103" rel="stylesheet" />
-    <link href="/PortfolioWebPage/style.css?v=20261127-2103" rel="stylesheet" />
+    <script src="/PortfolioWebPage/rubin/night.js?v=20261128-2046"></script>
+    <link href="/PortfolioWebPage/vendor/normalize.css?v=20261128-2046" rel="stylesheet" />
+    <link href="/PortfolioWebPage/style.css?v=20261128-2046" rel="stylesheet" />
 </head>
 <body>
     <header id="global-nav"></header>
@@ -82,6 +82,16 @@
         </div>
         <p id="skyphoto-status" role="status" aria-live="polite"></p>
         <div class="skyphoto-view"><canvas id="skyphoto-canvas" hidden></canvas></div>
+        <!-- Shown brightened (owner, 2026-11-28; display only), and said so: a darkened
+             glow must not pass for a dark sky (NOTES.md, "picture analysis stands for dark
+             skies"). -->
+        <p id="skyphoto-stretched" class="skyphoto-note" hidden>
+            Brightened to show faint stars. The sky's glow is taken out, so it looks darker
+            here than it really was.
+        </p>
+        <p id="skyphoto-save-row" hidden>
+            <button id="skyphoto-save" type="button">Save image</button>
+        </p>
         <!-- The numbers behind an answer: open on a computer, folded on a phone. -->
         <details id="skyphoto-tech" class="skyphoto-tech" hidden>
             <summary>Technical details</summary>
@@ -92,6 +102,9 @@
              email app, after step 2 shows what is in them. -->
         <p id="skyphoto-help-row" hidden>
             <button id="skyphoto-help" type="button">Help us calibrate</button>
+        </p>
+        <p id="skyphoto-thanks" role="status" hidden>
+            Thanks! Your email app has the report; it's on its way once you press send there.
         </p>
         <dialog id="skyphoto-dialog" aria-labelledby="skyphoto-dialog-title">
             <div class="skyphoto-dialog-panel">
@@ -123,7 +136,7 @@
                         until you press send there.
                     </p>
                     <p id="skyphoto-sent" class="skyphoto-note" hidden>
-                        Thank you! If no email app opened,
+                        No email app opened?
                         <button id="skyphoto-copy" type="button">Copy the report</button>
                         and email it to <span id="skyphoto-to"></span>.
                     </p>
@@ -132,9 +145,9 @@
             </div>
         </dialog>
     </main>
-    <script src="/PortfolioWebPage/scripts/nav.js?v=20261127-2103"></script>
-    <script src="/PortfolioWebPage/scripts/footer.js?v=20261127-2103"></script>
-    <script src="/PortfolioWebPage/scripts/offline.js?v=20261127-2103"></script>
-    <script type="module" src="./skyphoto.js?v=20261127-2103"></script>
+    <script src="/PortfolioWebPage/scripts/nav.js?v=20261128-2046"></script>
+    <script src="/PortfolioWebPage/scripts/footer.js?v=20261128-2046"></script>
+    <script src="/PortfolioWebPage/scripts/offline.js?v=20261128-2046"></script>
+    <script type="module" src="./skyphoto.js?v=20261128-2046"></script>
 </body>
 </html>

@@ -13,6 +13,7 @@ import {
 import { TETRIS_COLORS, BOARD_COLORS, SNAKE_COLORS, SNAKE_GRADIENTS, UI_COLORS, TOY_COLORS, toHex, MINE_COLORS, MINE_NUMBER_TIERS, MINE_GRADIENTS, MINE_MINIMAP, numberColor, SEQUENCE_COLORS, SEQUENCE_PADS, TICTACTOE_COLORS, PETS_COLORS, PETS_SKIES, CONTROL_THEMES, TETRIS_CONTROL_ACCENTS } from '../../js/logic.js';
 import { RUBIN_COLORS } from '../../js/rubincolors.js';
 import { NIGHT_COLORS } from '../../js/nightcolors.js';
+import { SAVE_CAPTION } from '../../js/skyphoto.js';
 
 describe('Contrast maths', () => {
     test('black on white is the maximum 21:1', () => {
@@ -620,4 +621,9 @@ describe('Sky photo night mode', () => {
         const colours = night.match(/#[0-9a-f]{6}\b/gi).map((c) => c.toLowerCase());
         expect(new Set(colours)).toEqual(new Set(Object.values(NIGHT_COLORS)));
     });
+});
+
+// The caption under a saved sky picture (rubin/skyphoto.js savedPicture).
+test('the caption on a saved sky picture is legible', () => {
+    expect(worstCaseContrast(SAVE_CAPTION.text, SAVE_CAPTION.background)).toBeGreaterThanOrEqual(MIN_AGAINST_BACKGROUND);
 });

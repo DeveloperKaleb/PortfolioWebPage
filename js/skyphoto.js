@@ -448,3 +448,93 @@ export function fitForEmail(logText, budget = REPORT_MAX_ENCODED) {
 export function reportLink(body) {
     return `mailto:${REPORT_TO}?subject=${encodeURIComponent(REPORT_SUBJECT)}&body=${encodeURIComponent(body)}`;
 }
+
+/* ---- The picture as shown and saved (owner, 2026-11-28) ----
+   Display only: the stars are found and named from the photo as taken, never from this. */
+
+/** Each colour's median, the sky's own level (most of a night photo is sky). */
+export function skyLevel(rgba) {
+    const hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+    for (let i = 0; i < rgba.length; i += 4) { hist[0][rgba[i]]++; hist[1][rgba[i + 1]]++; hist[2][rgba[i + 2]]++; }
+    const half = rgba.length / 8;
+    return hist.map((h) => { let n = 0; for (let v = 0; v < 256; v++) { n += h[v]; if (n >= half) return v; } return 255; });
+}
+
+/* An asinh stretch with its black point at the sky's level: faint stars brought up a long
+   way, bright ones kept from turning flat white, and colours kept (the stretch is worked
+   out on the brightness and each colour scaled by the same amount). */
+export const STRETCH = 12;
+export function stretchForDisplay(rgba, { beta = STRETCH, sky = skyLevel(rgba) } = {}) {
+    const out = new Uint8ClampedArray(rgba.length);
+    const range = Math.max(1, 255 - Math.min(...sky));
+    const norm = Math.asinh(beta);
+    for (let i = 0; i < rgba.length; i += 4) {
+        const r = Math.max(0, rgba[i] - sky[0]) / range;
+        const g = Math.max(0, rgba[i + 1] - sky[1]) / range;
+        const b = Math.max(0, rgba[i + 2] - sky[2]) / range;
+        const l = (r + g + b) / 3;
+        const k = l > 0 ? Math.asinh(beta * l) / (norm * l) : 0;
+        out[i] = Math.round(Math.min(1, r * k) * 255);
+        out[i + 1] = Math.round(Math.min(1, g * k) * 255);
+        out[i + 2] = Math.round(Math.min(1, b * k) * 255);
+        out[i + 3] = 255;
+    }
+    return out;
+}
+
+/* Each pixel the brightest of the k-by-k block around it, so when the browser shrinks the
+   picture by k to fit the screen (averaging k-by-k blocks), a one-pixel star keeps its
+   brightness rather than fading into the sky: max-pooling, at the picture's own size, so
+   the rings and names drawn over it still land on their stars. */
+export function maxFilter(rgba, width, height, k) {
+    if (k < 2) return rgba;
+    const lo = Math.floor((k - 1) / 2), hi = k - 1 - lo;
+    const across = new Uint8ClampedArray(rgba.length);
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const from = Math.max(0, x - lo), to = Math.min(width - 1, x + hi);
+            for (let c = 0; c < 3; c++) {
+                let m = 0;
+                for (let s = from; s <= to; s++) m = Math.max(m, rgba[(y * width + s) * 4 + c]);
+                across[(y * width + x) * 4 + c] = m;
+            }
+            across[(y * width + x) * 4 + 3] = 255;
+        }
+    }
+    const out = new Uint8ClampedArray(rgba.length);
+    for (let y = 0; y < height; y++) {
+        const from = Math.max(0, y - lo), to = Math.min(height - 1, y + hi);
+        for (let x = 0; x < width; x++) {
+            for (let c = 0; c < 3; c++) {
+                let m = 0;
+                for (let s = from; s <= to; s++) m = Math.max(m, across[(s * width + x) * 4 + c]);
+                out[(y * width + x) * 4 + c] = m;
+            }
+            out[(y * width + x) * 4 + 3] = 255;
+        }
+    }
+    return out;
+}
+
+/** The saved picture's caption: when, where in the sky, and which stars, in lines. */
+export const SAVE_CAPTION = { text: '#ffffff', background: '#000000' };
+export function saveCaption({ when, centre, matches, unsure = false }) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const zone = -when.getTimezoneOffset();
+    const at = `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())} ${pad(when.getHours())}:${pad(when.getMinutes())}`
+        + ` (UTC${zone >= 0 ? '+' : '−'}${pad(Math.floor(Math.abs(zone) / 60))}:${pad(Math.abs(zone) % 60)})`;
+    const hours = ((centre.ra / 15) % 24 + 24) % 24;
+    let h = Math.floor(hours), m = Math.round((hours - h) * 60);
+    if (m === 60) { h = (h + 1) % 24; m = 0; }
+    const tenths = Math.round(centre.dec * 10) / 10; // so -0.04 reads +0.0, not −0.0
+    const dec = `${tenths < 0 ? '−' : '+'}${Math.abs(tenths).toFixed(1)}°`;
+    const mark = unsure ? '?' : '';
+    const named = [...matches].sort((a, b) => a.mag - b.mag).filter((s) => !/^HIP /.test(s.name)).map((s) => `${s.name}${mark}`);
+    const others = matches.length - named.length;
+    const stars = [named.join(', '), others && `${others} catalogue ${others === 1 ? 'star' : 'stars'}`].filter(Boolean).join(', and ');
+    return [
+        `${at} · centre RA ${h}h ${pad(m)}m, Dec ${dec}`,
+        `${unsure ? 'A best guess: ' : ''}${stars}`,
+        'Stars named by developerkaleb.github.io/PortfolioWebPage (brightened to show faint stars)',
+    ];
+}

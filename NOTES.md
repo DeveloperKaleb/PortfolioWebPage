@@ -5256,6 +5256,22 @@ from the start, dropped in step 2 while the pattern search was fast enough on cl
       into another, each lined up once. With fewer than 5 steady frames both are used
       and the page says the shot may be blurred. The report's frame lines give each
       frame's rate and whether it was kept; "stacked" gives the counts.
+    - **Shown brightened, Save image, calibrate closes** (owner, 2026-11-28, from a chat
+      on their phone):
+      - A night sky is shown asinh-stretched with its black point at each colour's
+        median (`stretchForDisplay`), and max-pooled by however many times the browser
+        will shrink it (`maxFilter`, at full size so rings and names still land).
+        Display only: findStars and the solver use the photo as taken. A not-sky
+        photo is shown as it was. The page says it was brightened and that the glow is
+        taken out, so a darkened sky never passes for a dark one (the dark-skies rule).
+      - "Save image" after a solve: the stretched picture (not pooled) at its working
+        size, rings, names, and a caption band (`saveCaption`: local time, field
+        centre, the stars, "brightened"; `SAVE_CAPTION` contrast-tested). A PNG
+        download; on an iPhone or iPad the share sheet. No location in it.
+      - Help us calibrate: the page cannot know an email was sent (mailto). If the
+        page loses focus or is hidden within 1.5 s of "Send by email", the email app
+        opened: the window closes and a thank-you shows for 8 s. If not, it stays open
+        with "No email app opened? Copy the report".
     - **A lone spot is named only if bright** (peak at least `LONE_PEAK`, 40, above the
       sky); otherwise "not enough stars".
   - **Night mode no longer reddens the picture** (owner, 2026-11-27: "I don't like night

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { twinCount, nextExposure, EXPOSURE, LONE_PEAK, toGray, fitSize, photoStats, findStars, judgeSky, readExif, lensTip, MIN_STARS, MAX_SIDE, logValue, logLine, shotLog, meanBrightness, LOG_MAX, REPORT_TO, REPORT_SUBJECT, REPORT_MAX_ENCODED, reportBody, reportContents, fitForEmail, reportLink } from '../../js/skyphoto.js';
+import { twinCount, nextExposure, EXPOSURE, LONE_PEAK, toGray, fitSize, photoStats, findStars, judgeSky, readExif, lensTip, MIN_STARS, MAX_SIDE, logValue, logLine, shotLog, meanBrightness, LOG_MAX, REPORT_TO, REPORT_SUBJECT, REPORT_MAX_ENCODED, reportBody, reportContents, fitForEmail, reportLink, skyLevel, stretchForDisplay, maxFilter, saveCaption } from '../../js/skyphoto.js';
 
 // A repeatable made-up night: a seeded random, Gaussian noise, Gaussian stars.
 function rng(seed) {
@@ -273,5 +273,61 @@ describe('help us calibrate: the emailed report', () => {
         expect(cut).toBe(true);
         expect(encodeURIComponent(text).length).toBeLessThanOrEqual(600);
         expect(text.endsWith('(cut short here: the rest did not fit in an email)')).toBe(true);
+    });
+});
+
+describe('the picture as shown and saved (owner, 2026-11-28)', () => {
+    // A hazy orange sky at (60, 45, 30), with one faint star 12 above it.
+    const sky = (w, h, star) => {
+        const d = new Uint8ClampedArray(w * h * 4);
+        for (let i = 0; i < d.length; i += 4) { d[i] = 60; d[i + 1] = 45; d[i + 2] = 30; d[i + 3] = 255; }
+        const at = (star.y * w + star.x) * 4;
+        d[at] = 72; d[at + 1] = 57; d[at + 2] = 42;
+        return d;
+    };
+    it('finds the sky level colour by colour', () => {
+        expect(skyLevel(sky(10, 10, { x: 3, y: 3 }))).toEqual([60, 45, 30]);
+    });
+    it('turns the sky black and brings a faint star up a long way', () => {
+        const out = stretchForDisplay(sky(10, 10, { x: 3, y: 3 }));
+        expect([out[0], out[1], out[2]]).toEqual([0, 0, 0]);
+        const at = (3 * 10 + 3) * 4;
+        expect(out[at]).toBeGreaterThan(12 * 3.5); // 12 above the haze shows at about 48
+        expect(out[at + 3]).toBe(255);
+    });
+    it('keeps a bright star from going flat and keeps its colour', () => {
+        const d = sky(4, 4, { x: 1, y: 1 });
+        d[0] = 255; d[1] = 200; d[2] = 120; // a bright yellowish star
+        const out = stretchForDisplay(d);
+        expect(out[0]).toBeGreaterThan(out[1]);
+        expect(out[1]).toBeGreaterThan(out[2]);
+    });
+    it('never changes the photo it is given (the search uses that)', () => {
+        const d = sky(6, 6, { x: 2, y: 2 });
+        const copy = d.slice();
+        stretchForDisplay(d);
+        maxFilter(d, 6, 6, 3);
+        expect(d).toEqual(copy);
+    });
+    it('max-pools so a one-pixel star survives the browser shrinking the picture', () => {
+        const w = 8, h = 8, d = new Uint8ClampedArray(w * h * 4);
+        d[(3 * w + 3) * 4] = 200;
+        const out = maxFilter(d, w, h, 2);
+        // The 2x2 block the browser averages for screen pixel (1, 1) is all 200 now.
+        for (const [x, y] of [[2, 2], [3, 2], [2, 3], [3, 3]]) expect(out[(y * w + x) * 4]).toBe(200);
+        expect(out[(5 * w + 5) * 4]).toBe(0);
+        expect(maxFilter(d, w, h, 1)).toBe(d);
+    });
+    it('captions the saved picture with the time, the middle of the field and the stars', () => {
+        const lines = saveCaption({
+            when: new Date(2026, 10, 27, 21, 5),
+            centre: { ra: 83.8, dec: -5.4 },
+            matches: [{ name: 'Rigel', mag: 0.1 }, { name: 'Betelgeuse', mag: 0.5 }, { name: 'HIP 26199', mag: 5 }],
+        });
+        expect(lines[0]).toMatch(/^2026-11-27 21:05 \(UTC[+−]\d\d:\d\d\) · centre RA 5h 35m, Dec −5\.4°$/);
+        expect(lines[1]).toBe('Rigel, Betelgeuse, and 1 catalogue star');
+        expect(lines[2]).toMatch(/brightened/);
+        expect(saveCaption({ when: new Date(), centre: { ra: 10, dec: -0.04 }, matches: [] })[0]).toMatch(/Dec \+0\.0°$/);
+        expect(saveCaption({ when: new Date(), centre: { ra: 359.9, dec: 10 }, matches: [{ name: 'Vega', mag: 0 }], unsure: true })[1]).toBe('A best guess: Vega?');
     });
 });

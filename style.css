@@ -3280,12 +3280,14 @@ html.rubin-filling {
 }
 .skyphoto-buttons button,
 .skyphoto-send,
-#skyphoto-help {
+#skyphoto-help,
+#skyphoto-save {
     min-height: 44px;
     padding: 0.5rem 1rem;
     font: inherit;
 }
 /* .skyphoto-note's display would otherwise beat the hidden attribute. */
+#skyphoto-stretched[hidden],
 #skyphoto-dialog [hidden] {
     display: none;
 }

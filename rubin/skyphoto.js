@@ -9,7 +9,7 @@
  * by their own email app, after seeing what is in them. The page itself sends nothing.
  * On a phone (pointer: coarse) aim and shoot fills the screen like a camera app, with tilt
  * and steadiness shown live; night mode (rubin/night.js) turns the page red after dusk. */
-import { toGray, fitSize, photoStats, findStars, judgeSky, readExif, lensTip, NOT_SKY, nextExposure, shotLog, meanBrightness, REASONS, REPORT_TO, REPORT_SUBJECT, reportBody, reportContents, fitForEmail, reportLink } from '/PortfolioWebPage/js/skyphoto.js';
+import { toGray, fitSize, photoStats, findStars, judgeSky, readExif, lensTip, NOT_SKY, nextExposure, shotLog, meanBrightness, REASONS, REPORT_TO, REPORT_SUBJECT, reportBody, reportContents, fitForEmail, reportLink, stretchForDisplay, maxFilter, saveCaption, SAVE_CAPTION } from '/PortfolioWebPage/js/skyphoto.js';
 import { aimedTurn, cameraAltitude, turnRate, steadiness, frameTurn, addAligned, frameRate, keepFrame } from '/PortfolioWebPage/js/skyaim.js';
 import { jdFromDate } from '/PortfolioWebPage/js/orbit.js';
 
@@ -155,7 +155,29 @@ document.getElementById('skyphoto-back').addEventListener('click', () => showSte
 document.querySelectorAll('.skyphoto-close').forEach((b) => b.addEventListener('click', () => dialog.close()));
 // A tap on the scrim around the panel closes it, as the site's other dialogs do.
 dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
-sendLink.addEventListener('click', () => { sentNote.hidden = false; });
+/* Sent (owner, 2026-11-28: close the window once it is sent, keep it open if not). The
+   page cannot see an email leave the phone, only the email app open over it (the page
+   hidden or losing focus soon after the tap): then the window closes with a thank-you on
+   the page. Nothing opening keeps the window, with the copy-and-paste way instead. */
+const thanks = document.getElementById('skyphoto-thanks');
+let thanksTimer = 0;
+sendLink.addEventListener('click', () => {
+    let opened = false;
+    const away = () => { opened = true; };
+    document.addEventListener('visibilitychange', away, { once: true });
+    window.addEventListener('blur', away, { once: true });
+    sentNote.hidden = true;
+    setTimeout(() => {
+        document.removeEventListener('visibilitychange', away);
+        window.removeEventListener('blur', away);
+        if (!opened) { sentNote.hidden = false; return; }
+        dialog.close();
+        thanks.hidden = false;
+        clearTimeout(thanksTimer);
+        thanksTimer = setTimeout(() => { thanks.hidden = true; }, 8000);
+    }, EMAIL_APP_MS);
+});
+const EMAIL_APP_MS = 1500;
 copyButton.addEventListener('click', async () => {
     try {
         await navigator.clipboard.writeText(`To: ${REPORT_TO}\nSubject: ${REPORT_SUBJECT}\n\n${reportText}`);
@@ -182,7 +204,7 @@ input.addEventListener('change', async () => {
     stopLive();
     begin('photo chosen');
     say('Looking for stars…');
-    canvas.hidden = true;
+    hideAnswer();
     try {
         const exif = readExif(new Uint8Array(await file.slice(0, 256 * 1024).arrayBuffer()));
         note('file', { type: file.type, kilobytes: Math.round(file.size / 1024), lens35mm: exif.mm35, timeInPhoto: Boolean(exif.taken) });
@@ -202,7 +224,7 @@ input.addEventListener('change', async () => {
         await analyse({ ask, ctx, photo, jd: jdFromDate(taken), mm35: exif.mm35 });
     } catch (error) {
         note('could not read the file', failed(error));
-        canvas.hidden = true;
+        hideAnswer();
         say(`That file couldn't be read as a picture. (${error.message})`);
     }
 });
@@ -227,6 +249,14 @@ async function analyse({ ask, ctx, photo, jd, mm35 = null, aim = null }) {
     if (aim) note('aimed', { jd: jd.toFixed(6), focalPx: aim.f0.toFixed(1), turn: aim.R0.map((v) => v.toFixed(5)) });
     else note('time', { jd: jd.toFixed(6), lens35mm: mm35 });
     note('verdict', { ok: verdict.ok, reason: verdict.reason });
+    saveRow.hidden = true;
+    saved = null;
+    // A night sky is shown brightened (display only: the search above used the photo as
+    // taken); anything else as it was, which is what its message is about.
+    const shown = verdict.ok ? new ImageData(stretchForDisplay(photo.data), width, height) : photo;
+    const onScreen = () => ctx.putImageData(verdict.ok ? new ImageData(maxFilter(shown.data, width, height, shrinkBy(width)), width, height) : photo, 0, 0);
+    onScreen();
+    stretchNote.hidden = !verdict.ok;
     ring(ctx, stars, verdict.ok ? '#7fd3ff' : '#ffb04d', width);
     canvas.hidden = false;
     // A daytime picture needs no lens advice; every other failure gets it when it fits.
@@ -253,9 +283,11 @@ async function analyse({ ask, ctx, photo, jd, mm35 = null, aim = null }) {
             say(tip(data.gaveUp ? NOT_SKY.slow : NOT_SKY.unmatched));
             return;
         }
-        ctx.putImageData(photo, 0, 0);
+        onScreen();
         ring(ctx, stars, 'rgba(127, 211, 255, 0.45)', width);
         label(ctx, data.matches, width, data.confidence === 'guess');
+        saved = { shown, stars, matches: data.matches, unsure: data.confidence === 'guess', jd, centre: data.centre };
+        saveRow.hidden = false;
         if (aim && data.confidence === 'sure') rememberLens(data.f, width, height);
         const unsure = data.confidence === 'guess';
         const list = namedList(data.matches, unsure);
@@ -278,6 +310,93 @@ async function analyse({ ask, ctx, photo, jd, mm35 = null, aim = null }) {
     };
     worker.postMessage({ stars, width, height, jd, mm35, aim });
 }
+
+/* How many times the browser shrinks the picture to fit the page (whole times, for
+   maxFilter): its width against the device pixels across the space it is shown in. */
+function shrinkBy(width) {
+    const across = canvas.parentElement.clientWidth * (devicePixelRatio || 1);
+    return across > 0 ? Math.max(1, Math.floor(width / across)) : 1;
+}
+
+/* The picture and what goes with it, put away for a new attempt. */
+function hideAnswer() {
+    canvas.hidden = true;
+    stretchNote.hidden = true;
+    saveRow.hidden = true;
+    saved = null;
+}
+
+/* ---- Save image (owner, 2026-11-28) ----
+   The answer at the picture's full working size (not the screen's): the brightened photo
+   without max-pooling, the rings and names, and a caption band under it with the time,
+   the middle of the field and the stars. A PNG, downloaded; on an iPhone or iPad, where a
+   download opens a preview at best, the share sheet (Save Image, Save to Files). */
+const saveRow = document.getElementById('skyphoto-save-row');
+const saveButton = document.getElementById('skyphoto-save');
+const stretchNote = document.getElementById('skyphoto-stretched');
+let saved = null;
+const apple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function wrap(ctx, text, width) {
+    const lines = [];
+    let line = '';
+    for (const word of text.split(' ')) {
+        const tried = line ? `${line} ${word}` : word;
+        if (line && ctx.measureText(tried).width > width) { lines.push(line); line = word; } else line = tried;
+    }
+    if (line) lines.push(line);
+    return lines;
+}
+function savedPicture() {
+    const { shown, stars, matches, unsure, jd, centre } = saved;
+    const { width, height } = shown;
+    const size = Math.max(14, Math.round(width / 45));
+    const margin = Math.round(size * 0.8);
+    const out = document.createElement('canvas');
+    const octx = out.getContext('2d');
+    octx.font = `${size}px system-ui, sans-serif`;
+    const when = new Date((jd - 2440587.5) * 86400000);
+    const lines = saveCaption({ when, centre, matches, unsure }).flatMap((t) => wrap(octx, t, width - 2 * margin));
+    const band = lines.length * size * 1.35 + 2 * margin;
+    out.width = width;
+    out.height = Math.ceil(height + band);
+    octx.putImageData(shown, 0, 0);
+    ring(octx, stars, 'rgba(127, 211, 255, 0.45)', width);
+    label(octx, matches, width, unsure);
+    octx.fillStyle = SAVE_CAPTION.background;
+    octx.fillRect(0, height, width, out.height - height);
+    octx.font = `${size}px system-ui, sans-serif`;
+    octx.fillStyle = SAVE_CAPTION.text;
+    octx.textBaseline = 'top';
+    lines.forEach((t, i) => octx.fillText(t, margin, height + margin + i * size * 1.35));
+    return { out, when };
+}
+saveButton.addEventListener('click', async () => {
+    if (!saved) return;
+    const { out, when } = savedPicture();
+    const blob = await new Promise((done) => out.toBlob(done, 'image/png'));
+    if (!blob) { note('save failed', { reason: 'no picture made' }); return; }
+    // Named by the local time, as the caption gives it.
+    const pad = (n) => String(n).padStart(2, '0');
+    const name = `stars-${when.getFullYear()}${pad(when.getMonth() + 1)}${pad(when.getDate())}-${pad(when.getHours())}${pad(when.getMinutes())}.png`;
+    const file = new File([blob], name, { type: 'image/png' });
+    if (apple() && navigator.canShare?.({ files: [file] })) {
+        try {
+            await navigator.share({ files: [file], title: 'Stars in my photo' });
+            note('saved', { by: 'share sheet' });
+            return;
+        } catch (error) {
+            if (error.name === 'AbortError') return;
+            note('share failed', failed(error));
+        }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement('a'), { href: url, download: name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    note('saved', { by: 'download', size: `${out.width}x${out.height}` });
+});
 
 /* The named stars in words, brightest first, at most LIST_NAMES of them (a rich photo
    names seventy, a wall of text on a phone; the photo shows every name); catalogue numbers
@@ -393,7 +512,7 @@ aimButton.addEventListener('click', async () => {
     stopLive();
     begin('aim and shoot');
     reading = null; place = null; compassSeen = false; sensorEvents = {}; samples = [];
-    canvas.hidden = true;
+    hideAnswer();
     if (phone) {
         // The camera screen at once, inside the tap (a browser allows full screen only
         // then); it shows the questions' progress until the camera starts.
