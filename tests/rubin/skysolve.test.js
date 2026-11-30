@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { bestTurn, apply, skyObjects, planetsSeen, skyVector, raDec, solve, focalPixels, toPixel, cameraVector, brightnessOrder, BRIGHT_CHECK } from '../../js/skysolve.js';
+import { bestTurn, apply, skyObjects, planetsSeen, skyVector, raDec, solve, focalPixels, toPixel, cameraVector, brightnessOrder, BRIGHT_CHECK, EYE_LIMIT } from '../../js/skysolve.js';
+import { STARS, STAR_COUNT } from '../../js/skystars.js';
 import { jdFromDate } from '../../js/orbit.js';
 
 function rng(seed) {
@@ -128,5 +129,22 @@ describe('not fooled by spots that only look like a pattern (2026-11-24)', () =>
         expect(brightnessOrder(found, objs, [[0, 0], [1, 1], [2, 2], [3, 3]])).toBe(1);
         expect(brightnessOrder(found, objs, [[0, 3], [1, 2], [2, 1], [3, 0]])).toBe(-1);
         expect(brightnessOrder(found, objs, [[0, 0], [1, 1]])).toBe(1); // too few to say
+    });
+});
+
+describe('the eye limit (owner, 2026-11-30)', () => {
+    it('is 10% fainter than an 80th-percentile observer under a dark sky', () => {
+        const sigma = 0.75 / Math.sqrt(2 * Math.log(2)); // Schaefer 1990, HWHM 0.75 mag
+        const limit = 6.5 + 0.8416 * sigma + 2.5 * Math.log10(1 / 0.9);
+        expect(limit).toBeCloseTo(7.15, 2);
+        expect(EYE_LIMIT).toBeLessThanOrEqual(limit);
+    });
+    it('names nothing fainter, stars or planets, on any night from 2000 to 2050', () => {
+        for (let k = 0; k < STAR_COUNT; k++) expect(STARS[4 * k + 3] / 100).toBeLessThanOrEqual(EYE_LIMIT);
+        for (let year = 2000; year <= 2050; year += 0.37) {
+            const jd = 2451545 + (year - 2000) * 365.25;
+            for (const p of planetsSeen(jd)) expect(p.mag).toBeLessThanOrEqual(EYE_LIMIT);
+        }
+        expect(Math.max(...skyObjects(JD).map((o) => o.mag))).toBeLessThanOrEqual(EYE_LIMIT);
     });
 });

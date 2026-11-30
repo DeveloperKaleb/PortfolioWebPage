@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { twinCount, nextExposure, EXPOSURE, LONE_PEAK, toGray, fitSize, photoStats, findStars, judgeSky, readExif, lensTip, MIN_STARS, MAX_SIDE, logValue, logLine, shotLog, meanBrightness, LOG_MAX, REPORT_TO, REPORT_SUBJECT, REPORT_MAX_ENCODED, reportBody, reportContents, fitForEmail, reportLink, skyLevel, stretchForDisplay, maxFilter, saveCaption } from '../../js/skyphoto.js';
+import { twinCount, nextExposure, EXPOSURE, LONE_PEAK, toGray, fitSize, photoStats, findStars, judgeSky, readExif, lensTip, MIN_STARS, MAX_SIDE, logValue, logLine, shotLog, meanBrightness, LOG_MAX, REPORT_TO, REPORT_SUBJECT, REPORT_MAX_ENCODED, reportBody, reportContents, fitForEmail, reportLink, skyLevel, stretchForDisplay, maxFilter, saveCaption, placeLabels } from '../../js/skyphoto.js';
 
 // A repeatable made-up night: a seeded random, Gaussian noise, Gaussian stars.
 function rng(seed) {
@@ -329,5 +329,43 @@ describe('the picture as shown and saved (owner, 2026-11-28)', () => {
         expect(lines[2]).toMatch(/brightened/);
         expect(saveCaption({ when: new Date(), centre: { ra: 10, dec: -0.04 }, matches: [] })[0]).toMatch(/Dec \+0\.0°$/);
         expect(saveCaption({ when: new Date(), centre: { ra: 359.9, dec: 10 }, matches: [{ name: 'Vega', mag: 0 }], unsure: true })[1]).toBe('A best guess: Vega?');
+    });
+});
+
+describe('where the star names go (owner, 2026-11-30)', () => {
+    const opts = { size: 40, ring: 22, width: 1200, height: 1600 };
+    const meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    const gapTo = ([x0, y0, x1, y1], x, y) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
+    // Cassiopeia's W as the owner's photo had it, brightest first, plus Chi Cas beside Ruchbah.
+    const w = [
+        { name: 'Gamma Cassiopeiae', x: 680, y: 857 }, { name: 'Schedar', x: 633, y: 808 },
+        { name: 'Caph', x: 537, y: 885 }, { name: 'Ruchbah', x: 757, y: 825 },
+        { name: 'Segin', x: 853, y: 893 }, { name: 'Achird', x: 598, y: 790 },
+        { name: 'Mu Andromedae', x: 492, y: 359 }, { name: 'Almach', x: 824, y: 368 },
+        { name: 'Chi Cassiopeiae', x: 776, y: 797 },
+    ].map((st) => ({ ...st, w: st.name.length * 21 }));
+    const places = placeLabels(w, opts);
+    it('names every star of the W, Ruchbah too', () => {
+        expect(places.every(Boolean)).toBe(true);
+    });
+    it('puts no name over another name or over the ring of another star', () => {
+        places.forEach((p, i) => {
+            places.forEach((q, j) => { if (j > i) expect(meet(p.box, q.box)).toBe(false); });
+            w.forEach((o, j) => { if (j !== i) expect(gapTo(p.box, o.x, o.y)).toBeGreaterThanOrEqual(opts.ring); });
+        });
+    });
+    it('a name next to its star is nearer it than any other; one further out has a line to it', () => {
+        places.forEach((p, i) => {
+            const own = gapTo(p.box, w[i].x, w[i].y);
+            if (!p.line) w.forEach((o, j) => { if (j !== i) expect(gapTo(p.box, o.x, o.y)).toBeGreaterThan(own); });
+            else expect(Math.hypot(p.line[0] - w[i].x, p.line[1] - w[i].y)).toBeCloseTo(opts.ring + 1, 5);
+        });
+    });
+    it('gives the brighter star the room when there is room for only one', () => {
+        // Two stars at the ends of a narrow strip, each name needing its middle.
+        const two = [{ x: 20, y: 50, w: 900 }, { x: 1080, y: 50, w: 900 }];
+        const got = placeLabels(two, { size: 40, ring: 10, width: 1100, height: 100 });
+        expect(got[0]).not.toBeNull();
+        expect(got[1]).toBeNull();
     });
 });

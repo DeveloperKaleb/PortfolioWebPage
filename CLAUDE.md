@@ -7,7 +7,7 @@ certain CSS/layout choices exist, the manual cache-busting workflow, etc.) — c
 before re-deriving something that's already been debugged once.
 
 `NOTES.md` also carries standing design rules, not only gotchas — constraints on new
-work rather than descriptions of old work. Four to know before designing anything they
+work rather than descriptions of old work. Five to know before designing anything they
 touch:
 
 - **Colour choices are held to the contrast rules** in `js/contrast.js`, checked against
@@ -22,6 +22,9 @@ touch:
 - **Sky-photo analysis stands for dark skies** - never draw where stars should be over a
   sky that does not show them; be honest about what light pollution hides, and point
   toward darker skies ("Rule: picture analysis stands for dark skies" in NOTES.md).
+- **Nothing named beyond a good human eye** - the sky-photo page names nothing fainter
+  than V 7.1 (`EYE_LIMIT` in js/skysolve.js: 10% beyond an 80th-percentile observer
+  under a dark sky, sourced in NOTES.md, "Rule: nothing named beyond a good human eye").
 
 ## What this is
 

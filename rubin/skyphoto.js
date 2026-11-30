@@ -9,7 +9,7 @@
  * by their own email app, after seeing what is in them. The page itself sends nothing.
  * On a phone (pointer: coarse) aim and shoot fills the screen like a camera app, with tilt
  * and steadiness shown live; night mode (rubin/night.js) turns the page red after dusk. */
-import { toGray, fitSize, photoStats, findStars, judgeSky, readExif, lensTip, NOT_SKY, nextExposure, shotLog, meanBrightness, REASONS, REPORT_TO, REPORT_SUBJECT, reportBody, reportContents, fitForEmail, reportLink, stretchForDisplay, maxFilter, saveCaption, SAVE_CAPTION } from '/PortfolioWebPage/js/skyphoto.js';
+import { toGray, fitSize, photoStats, findStars, judgeSky, readExif, lensTip, NOT_SKY, nextExposure, shotLog, meanBrightness, REASONS, REPORT_TO, REPORT_SUBJECT, reportBody, reportContents, fitForEmail, reportLink, stretchForDisplay, maxFilter, saveCaption, SAVE_CAPTION, placeLabels } from '/PortfolioWebPage/js/skyphoto.js';
 import { aimedTurn, cameraAltitude, turnRate, steadiness, frameTurn, addAligned, frameRate, keepFrame } from '/PortfolioWebPage/js/skyaim.js';
 import { jdFromDate } from '/PortfolioWebPage/js/orbit.js';
 
@@ -422,44 +422,52 @@ function ring(ctx, stars, colour, width) {
     }
 }
 
-/* Names beside the matched stars: the brightest first, and a name only where it does not
-   land on one already written, so a crowded patch stays readable. */
+/* Names beside the matched stars (js/skyphoto.js placeLabels: brightest first, never
+   over another name or ring, further out with a short line when crowded). */
 function label(ctx, matches, width, unsure = false) {
     // About 13 px on a phone showing the photo 380 px wide.
     const size = Math.max(13, Math.round(width / 28));
     ctx.font = `${size}px system-ui, sans-serif`;
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
-    const boxes = [];
-    for (const m of [...matches].sort((a, b) => a.mag - b.mag)) {
+    const ringR = Math.max(7, size * 0.55);
+    const thin = Math.max(1.5, width / 800);
+    const stars = [...matches].sort((a, b) => a.mag - b.mag).map((m) => {
         const text = unsure ? `${m.name}?` : m.name;
-        const w = ctx.measureText(text).width;
-        const colour = m.planet ? '#ffd27f' : '#ffffff';
-        const ring = Math.max(7, size * 0.55);
+        return { m, text, x: m.x + 0.5, y: m.y + 0.5, w: ctx.measureText(text).width };
+    });
+    const colourOf = (m) => (m.planet ? '#ffd27f' : '#ffffff');
+    const places = placeLabels(stars, { size, ring: ringR, width, height: ctx.canvas.height });
+    // Every match keeps its ring, named or not.
+    for (const s of stars) {
         ctx.beginPath();
-        ctx.lineWidth = Math.max(1.5, width / 800);
-        ctx.strokeStyle = colour;
-        ctx.arc(m.x + 0.5, m.y + 0.5, ring, 0, 2 * Math.PI);
+        ctx.lineWidth = thin;
+        ctx.strokeStyle = colourOf(s.m);
+        ctx.arc(s.x, s.y, ringR, 0, 2 * Math.PI);
         ctx.stroke();
-        // Every match keeps its ring and every name is drawn on the photo, right of the
-        // star, else left, else above, else below; a name with no free place is left out.
-        const gap = ring + size * 0.3;
-        const places = [[m.x + gap, m.y], [m.x - gap - w, m.y], [m.x - w / 2, m.y - gap - size / 2], [m.x - w / 2, m.y + gap + size / 2]];
-        const fits = ([x, y]) => {
-            const box = [x - 2, y - size / 2 - 2, x + w + 2, y + size / 2 + 2];
-            if (box[0] < 0 || box[2] > width || box[1] < 0 || box[3] > ctx.canvas.height) return null;
-            return boxes.some((b) => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3]) ? null : box;
-        };
-        const place = places.find(fits);
-        if (!place) continue;
-        boxes.push(fits(place));
-        const [x, y] = place;
+    }
+    stars.forEach((s, i) => {
+        const place = places[i];
+        if (!place) return;
+        if (place.line) {
+            const [x1, y1, x2, y2] = place.line;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.lineWidth = thin + 2;
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+            ctx.stroke();
+            ctx.lineWidth = thin;
+            ctx.strokeStyle = colourOf(s.m);
+            ctx.stroke();
+        }
         ctx.lineWidth = Math.max(3, size / 4);
         ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
-        ctx.strokeText(text, x, y);
-        ctx.fillStyle = colour;
-        ctx.fillText(text, x, y);
-    }
+        ctx.strokeText(s.text, place.x, place.y);
+        ctx.fillStyle = colourOf(s.m);
+        ctx.fillText(s.text, place.x, place.y);
+    });
 }
 
 /* ---- Aim and shoot ---- */

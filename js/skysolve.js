@@ -54,7 +54,19 @@ export function planetsSeen(jd) {
     });
 }
 
-/** Every catalogue star as { hip, name, v, mag }, brightest first, with the planets of jd placed among them. */
+/* Rule (owner, 2026-11-30): nothing is named that is more than 10% fainter than an
+   80th-percentile observer can see under a truly dark sky. The usual darkest-sky limit is
+   about V 6.5 (Wikipedia, "Apparent magnitude"); observers spread nearly as a bell curve
+   about it, half-width at half-maximum 0.75 mag (Schaefer 1990, PASP, 314 observations;
+   as cited by "Analysis of Seven Years of Globe at Night Data", JAAVSO 42, 219, whose
+   own data spread wider, 1.0 mag), so sigma 0.64 and the 80th percentile 0.84 sigma above:
+   7.04. 10% less light is 0.11 mag more: 7.15, rounded down to 7.1. (The best recorded,
+   O'Meara's 8.4 per Schaefer 1990, is about 1 observer in 700.) The catalogue stops at
+   6.5 anyway; this guards anything added later, e.g. Neptune (about 7.8). */
+export const EYE_LIMIT = 7.1;
+
+/** Every catalogue star as { hip, name, v, mag }, brightest first, with the planets of jd
+    placed among them; never anything fainter than EYE_LIMIT. */
 export function skyObjects(jd) {
     const out = [];
     for (let k = 0; k < STAR_COUNT; k++) {
@@ -62,7 +74,7 @@ export function skyObjects(jd) {
         out.push({ hip, name: STAR_NAMES[hip] ?? `HIP ${hip}`, v: skyVector(STARS[4 * k + 1] / 1000, STARS[4 * k + 2] / 1000), mag: STARS[4 * k + 3] / 100 });
     }
     if (jd != null) for (const p of planetsSeen(jd)) out.push({ planet: true, name: p.name, v: p.v, mag: p.mag });
-    return out.sort((a, b) => a.mag - b.mag);
+    return out.filter((o) => o.mag <= EYE_LIMIT).sort((a, b) => a.mag - b.mag);
 }
 
 /** Focal length in pixels from a 35 mm-equivalent focal length (the diagonal of 36 x 24 mm is 43.27 mm). */

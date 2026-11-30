@@ -4975,6 +4975,34 @@ Checked against what exists on 2026-11-23, nothing needed to change: the matchin
 stars it expected internally (`solveAimed`'s cost) but never draws them; the "too few
 stars" message already names city glow as a cause.
 
+## Rule: nothing named beyond a good human eye (owner, 2026-11-30)
+
+**The sky-photo page never names an object more than 10% fainter than an 80th-percentile
+observer can see under a truly dark sky: V 7.1** (`EYE_LIMIT` in js/skysolve.js;
+`skyObjects` drops anything fainter, and tests/rubin/skysolve.test.js fails if the
+catalogue or a planet on any date 2000-2050 is fainter).
+
+The owner first asked for 10% beyond the most capable eyes, then chose the 80th
+percentile. How 7.1 was reached:
+- The usual darkest-sky naked-eye limit is about V 6.5 (Wikipedia, "Apparent magnitude",
+  https://en.wikipedia.org/wiki/Apparent_magnitude).
+- Observers spread nearly as a bell curve about it: half-width at half-maximum 0.75 mag
+  over 314 observations (Schaefer 1990, PASP, as cited by "Analysis of Seven Years of
+  Globe at Night Data", JAAVSO 42, 219, https://www.aavso.org/sites/default/files/jaavso/v42n1/219.pdf;
+  Globe at Night's own data spread wider, about 1.0). So sigma 0.64 mag, and the 80th
+  percentile 0.84 sigma above: 7.04.
+- "10% beyond" read as 10% less light (the owner's choice of the two readings offered),
+  0.11 mag: 7.15, rounded down to 7.1. The other reading (magnitude x 1.1) was not used.
+- The best recorded eye, O'Meara's 8.4 against the sky (Schaefer 1990, as cited by
+  Crumey 2014, https://arxiv.org/pdf/1405.4209), is about 1 observer in 700.
+- Caveat: Schaefer's spread mixes eyesight with sky, experience and coarse self-reports;
+  Schaefer 1990 itself was not read, only works citing it. With the wider Globe at Night
+  spread the figure would be 7.3; 7.1 is the cautious one.
+
+On 2026-11-30 nothing needed to change: the catalogue stops at V 6.5 and the planets at
+Uranus (about 5.7). It rules out, for example, adding Neptune (about 7.8) or a deeper
+catalogue.
+
 ## Sky photos (owner, 2026-11-22)
 
 The owner asked whether a visitor on a phone could photograph the night sky and be told
@@ -5272,6 +5300,15 @@ from the start, dropped in step 2 while the pattern search was fast enough on cl
         page loses focus or is hidden within 1.5 s of "Send by email", the email app
         opened: the window closes and a thank-you shows for 8 s. If not, it stays open
         with "No email app opened? Copy the report".
+    - **Star names kept apart** (owner, 2026-11-30, from a saved Cassiopeia photo:
+      Ruchbah's name was missing, Chi Cas's name sat by Ruchbah's ring, "Mu Andromedae"
+      covered Almach's ring). `placeLabels` in js/skyphoto.js, brightest first: eight
+      places beside the star, then sixteen ways out at four further distances with a
+      short line back to it. A name covers no other name, line or ring; beside its
+      star it must be nearer that star than any other; further out no other star may
+      be close. With no place left, the fainter name is the one dropped (the saved
+      picture's caption still lists every star). On the owner's field at its scale,
+      31 of 32 names fit (Gorgonea Tertia, at the edge, does not).
     - **A lone spot is named only if bright** (peak at least `LONE_PEAK`, 40, above the
       sky); otherwise "not enough stars".
   - **Night mode no longer reddens the picture** (owner, 2026-11-27: "I don't like night

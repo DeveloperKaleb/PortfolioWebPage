@@ -538,3 +538,61 @@ export function saveCaption({ when, centre, matches, unsure = false }) {
         'Stars named by developerkaleb.github.io/PortfolioWebPage (brightened to show faint stars)',
     ];
 }
+
+/* ---- Where the star names go (owner, 2026-11-30) ----
+   The owner's Cassiopeia photo lost Ruchbah's name (its four places were taken by
+   brighter neighbours' names), "Mu Andromedae" was written over Almach's ring, and Chi
+   Cas's name sat beside Ruchbah's ring as if it were Ruchbah's. So, brightest first:
+   eight places round the star (right, left, above, below, then the diagonals), then
+   sixteen ways out at four distances further, with a short line back to the star. A name may cover no other
+   name, line or ring. Next to its star it must also be nearer its own star than any
+   other; further out its line says whose it is, and no other star may be close to it.
+   A name with no place at all is left out (the caption still lists it). */
+const PLACE_DIRECTIONS = [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [1, 1], [-1, -1], [-1, 1]];
+// Further out, every 22.5 degrees (a crowded patch needs the in-between ways out too).
+const FAR_DIRECTIONS = Array.from({ length: 16 }, (_, k) => [Math.cos(k * Math.PI / 8), Math.sin(k * Math.PI / 8)])
+    .map(([c, s]) => [Math.abs(c) < 1e-9 ? 0 : c, Math.abs(s) < 1e-9 ? 0 : s]);
+const boxGap = ([x0, y0, x1, y1], px, py) => Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(y0 - py, 0, py - y1));
+const boxesMeet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+function lineMeetsBox([ax, ay, bx, by], box) {
+    for (let t = 0; t <= 1; t += 0.05) if (boxGap(box, ax + (bx - ax) * t, ay + (by - ay) * t) === 0) return true;
+    return false;
+}
+/** items: {x, y, w} (the star, its name's width), brightest first. Returns, for each, the
+    name's left-middle point {x, y}, its box, and a line [x1, y1, x2, y2] or null; or null. */
+export function placeLabels(items, { size, ring, width, height }) {
+    const gap = ring + size * 0.3;
+    const reaches = [gap, gap + size * 1.2, gap + size * 2.4, gap + size * 3.6, gap + size * 5];
+    const boxes = [], lines = [];
+    return items.map((it, i) => {
+        for (const [level, d] of reaches.entries()) {
+            for (const [ux, uy] of level ? FAR_DIRECTIONS : PLACE_DIRECTIONS) {
+                const k = level === 0 && ux && uy ? 0.75 : 1;
+                const ax = it.x + d * ux * k;
+                const ay = it.y + d * uy * k;
+                const x = ux > 0.3 ? ax : ux < -0.3 ? ax - it.w : ax - it.w / 2;
+                const y = uy > 0.3 ? ay + size / 2 : uy < -0.3 ? ay - size / 2 : ay;
+                const box = [x - 2, y - size / 2 - 2, x + it.w + 2, y + size / 2 + 2];
+                if (box[0] < 0 || box[1] < 0 || box[2] > width || box[3] > height) continue;
+                if (boxes.some((b) => boxesMeet(b, box)) || lines.some((l) => lineMeetsBox(l, box))) continue;
+                const own = boxGap(box, it.x, it.y);
+                const clash = items.some((o, j) => j !== i && (boxGap(box, o.x, o.y) < ring + 2
+                    || (level === 0 ? boxGap(box, o.x, o.y) <= own : boxGap(box, o.x, o.y) < gap)));
+                if (clash) continue;
+                let line = null;
+                if (level > 0) {
+                    // From the edge of the star's ring to the nearest edge of its name.
+                    const nx = Math.max(box[0], Math.min(it.x, box[2])), ny = Math.max(box[1], Math.min(it.y, box[3]));
+                    const len = Math.hypot(nx - it.x, ny - it.y);
+                    line = [it.x + (nx - it.x) * (ring + 1) / len, it.y + (ny - it.y) * (ring + 1) / len, nx, ny];
+                    if (boxes.some((b) => lineMeetsBox(line, b))) continue;
+                    if (items.some((o, j) => j !== i && boxGap([Math.min(line[0], line[2]), Math.min(line[1], line[3]), Math.max(line[0], line[2]), Math.max(line[1], line[3])], o.x, o.y) < ring && lineMeetsBox(line, [o.x - ring, o.y - ring, o.x + ring, o.y + ring]))) continue;
+                    lines.push(line);
+                }
+                boxes.push(box);
+                return { x, y, box, line };
+            }
+        }
+        return null;
+    });
+}
