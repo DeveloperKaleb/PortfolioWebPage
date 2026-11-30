@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The site's pages, for search engines (owner, 2026-11-30). Served at
+     /PortfolioWebPage/sitemap.xml, so it may list only pages under /PortfolioWebPage/.
+     No lastmod: every push bumps every page's version stamps, so the date would always
+     be the last push and tell a search engine nothing. A new top-level page goes here
+     (tests/sitemap fails until it does). -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://developerkaleb.github.io/PortfolioWebPage/</loc></url>
+  <url><loc>https://developerkaleb.github.io/PortfolioWebPage/entertainment/entertainment.html</loc></url>
+  <url><loc>https://developerkaleb.github.io/PortfolioWebPage/rubin/rubin.html</loc></url>
+  <url><loc>https://developerkaleb.github.io/PortfolioWebPage/rubin/skyphoto.html</loc></url>
+</urlset>

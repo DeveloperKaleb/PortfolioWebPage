@@ -5304,6 +5304,13 @@ from the start, dropped in step 2 while the pattern search was fast enough on cl
       Cosmic Address is now a button, "Name the stars in your sky", in the sky-photo
       page's button colours; "(test)" and "A test:" are gone from the page. Help us
       calibrate stays. Its noindex was removed the same day, so search engines may list it.
+    - **A sitemap** (owner, 2026-11-30): `sitemap.xml` at the repo's root lists the four
+      pages (tests/sitemap checks it against every .html page and that none is
+      noindex). No lastmod, since every push bumps every page. A robots.txt pointing to
+      it would have to be at developerkaleb.github.io/robots.txt, the root of a
+      user-site repository that does not exist, so search engines find it only when
+      it is submitted in Google Search Console or Bing Webmaster Tools (the owner's to
+      do; Google retired its ping address in 2023).
     - **Star names kept apart** (owner, 2026-11-30, from a saved Cassiopeia photo:
       Ruchbah's name was missing, Chi Cas's name sat by Ruchbah's ring, "Mu Andromedae"
       covered Almach's ring). `placeLabels` in js/skyphoto.js, brightest first: eight
