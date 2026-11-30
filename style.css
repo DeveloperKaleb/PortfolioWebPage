@@ -2254,6 +2254,14 @@ main.rubin {
    Way behind the map (js/milkyway.js) over its ground, to the square's edges, as the frame's
    background; Gaia's stars on a canvas over that; and the map's SVG on top, clear. The
    frame takes the place, width and centring the SVG had. */
+/* A sky photo's stars on the map: what it shows, under the picture (rubin.js, ?photo=). */
+.rubin-photo-note {
+    max-width: 640px;
+    margin: 14px auto 0;
+}
+.rubin-photo-note p {
+    margin: 0 0 8px;
+}
 #rubin-map .rubin-map-frame {
     position: relative;
     width: min(750px, calc(100vw - 32px));
@@ -3308,6 +3316,32 @@ html.rubin-filling {
     padding: 0.5rem 1rem;
     font: inherit;
 }
+#skyphoto-save-row:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+/* The way to the map, a link that looks like a button (as on the Cosmic Address page). */
+#skyphoto-map:link,
+#skyphoto-map:visited {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+    background: #002e2c;                    /* UI_COLORS.dialogBackground */
+    color: #eff1c5;                         /* UI_COLORS.dialogText */
+    border: 2px solid #dfe38c;
+    border-radius: 6px;
+    text-decoration: none;
+}
+#skyphoto-map[hidden] {
+    display: none;
+}
+#skyphoto-map:hover,
+#skyphoto-map:focus-visible {
+    text-decoration: underline;
+}
 /* .skyphoto-note's display would otherwise beat the hidden attribute. */
 #skyphoto-stretched[hidden],
 #skyphoto-dialog [hidden] {
@@ -3742,6 +3776,8 @@ html.night #last-updated {
 }
 html.night .skyphoto button,
 html.night .skyphoto-pick,
+html.night #skyphoto-map:link,
+html.night #skyphoto-map:visited,
 html.night #skyphoto-dialog button {
     background: #200604;                    /* NIGHT_COLORS.control */
     color: #ff4a2a;

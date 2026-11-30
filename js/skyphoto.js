@@ -516,6 +516,17 @@ export function maxFilter(rgba, width, height, k) {
     return out;
 }
 
+/* The named stars on the Cosmic Address map, where they really are (js/photomap.js reads
+   the link; owner, 2026-11-30). Only their catalogue numbers go in it, never the photo's
+   time or place, so a shared link gives nothing away. Planets have none: they are in the
+   Solar System, at the Sun on that map's scale. */
+export const MAP_PAGE = '/PortfolioWebPage/rubin/rubin.html';
+export const PHOTO_LINK_MAX = 200;
+export function photoLink(matches) {
+    const hips = [...new Set(matches.filter((m) => !m.planet && Number.isInteger(m.hip) && m.hip > 0).map((m) => m.hip))].slice(0, PHOTO_LINK_MAX);
+    return hips.length ? `${MAP_PAGE}?photo=${hips.join('.')}#rubin-map` : null;
+}
+
 /** The saved picture's caption: when, where in the sky, and which stars, in lines. */
 export const SAVE_CAPTION = { text: '#ffffff', background: '#000000' };
 export function saveCaption({ when, centre, matches, unsure = false }) {

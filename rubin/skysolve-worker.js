@@ -36,6 +36,6 @@ self.onmessage = ({ data }) => {
         // guess: what the compass and the lens guess are really worth, on a real phone.
         offBy: aim ? turnBetween(aim.R0, got.R) * 180 / Math.PI : null, lensVsGuess: aim ? got.f / aim.f0 : null,
         R: got.R, f: got.f, rmsPixels: got.rms * got.f, centre: got.centre, fov: got.fov,
-        matches: got.matches.map((m) => ({ x: m.star.x, y: m.star.y, name: m.object.name, mag: m.object.mag, planet: Boolean(m.object.planet) })),
+        matches: got.matches.map((m) => ({ x: m.star.x, y: m.star.y, name: m.object.name, mag: m.object.mag, planet: Boolean(m.object.planet), hip: m.object.hip ?? null })),
     });
 };

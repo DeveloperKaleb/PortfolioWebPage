@@ -9,7 +9,7 @@
  * by their own email app, after seeing what is in them. The page itself sends nothing.
  * On a phone (pointer: coarse) aim and shoot fills the screen like a camera app, with tilt
  * and steadiness shown live; night mode (rubin/night.js) turns the page red after dusk. */
-import { toGray, fitSize, photoStats, findStars, judgeSky, readExif, lensTip, NOT_SKY, nextExposure, shotLog, meanBrightness, REASONS, REPORT_TO, REPORT_SUBJECT, reportBody, reportContents, fitForEmail, reportLink, stretchForDisplay, maxFilter, saveCaption, SAVE_CAPTION, placeLabels } from '/PortfolioWebPage/js/skyphoto.js';
+import { toGray, fitSize, photoStats, findStars, judgeSky, readExif, lensTip, NOT_SKY, nextExposure, shotLog, meanBrightness, REASONS, REPORT_TO, REPORT_SUBJECT, reportBody, reportContents, fitForEmail, reportLink, stretchForDisplay, maxFilter, saveCaption, SAVE_CAPTION, placeLabels, photoLink } from '/PortfolioWebPage/js/skyphoto.js';
 import { aimedTurn, cameraAltitude, turnRate, steadiness, frameTurn, addAligned, frameRate, keepFrame } from '/PortfolioWebPage/js/skyaim.js';
 import { jdFromDate } from '/PortfolioWebPage/js/orbit.js';
 
@@ -288,6 +288,10 @@ async function analyse({ ask, ctx, photo, jd, mm35 = null, aim = null }) {
         label(ctx, data.matches, width, data.confidence === 'guess');
         saved = { shown, stars, matches: data.matches, unsure: data.confidence === 'guess', jd, centre: data.centre };
         saveRow.hidden = false;
+        // The map only for an answer worth trusting, not a compass's best guess.
+        const mapLink = data.confidence === 'guess' ? null : photoLink(data.matches);
+        if (mapLink) mapButton.href = mapLink;
+        mapButton.hidden = !mapLink;
         if (aim && data.confidence === 'sure') rememberLens(data.f, width, height);
         const unsure = data.confidence === 'guess';
         const list = namedList(data.matches, unsure);
@@ -333,6 +337,7 @@ function hideAnswer() {
    download opens a preview at best, the share sheet (Save Image, Save to Files). */
 const saveRow = document.getElementById('skyphoto-save-row');
 const saveButton = document.getElementById('skyphoto-save');
+const mapButton = document.getElementById('skyphoto-map');
 const stretchNote = document.getElementById('skyphoto-stretched');
 let saved = null;
 const apple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

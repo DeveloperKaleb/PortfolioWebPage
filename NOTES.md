@@ -5345,3 +5345,56 @@ from the start, dropped in step 2 while the pattern search was fast enough on cl
 and `MAX_NIGHT_MEDIAN`; a first real aim-and-shoot test (see the unchecked list above);
 lens distortion is not fitted (fine for main cameras, maybe not ultra-wides).
 
+
+## The photo's stars on the map (owner, 2026-11-30)
+
+The owner asked for a sky photo to become "renditions of the map on the main page with the
+identified stars highlighted like our local stars are", at the level (street, block,
+neighborhood) needed to hold every star seen. Of three ways (a link opening the map in 3D;
+the same, flat; a small map inside the photo page and its saved picture) the owner chose
+the first.
+
+- **The link:** "See these stars on the map", beside Save image, once a photo is named
+  for sure or likely (not on a compass's best guess). It opens the Cosmic Address page in a
+  new tab, so the photo stays, as `rubin.html?photo=<HIP numbers joined by dots>#rubin-map`
+  (`photoLink` in js/skyphoto.js). Only catalogue numbers: no time, no place, so a shared
+  link gives nothing away. Planets have no number and are left out: on these maps they sit
+  at the Sun. At most 200 stars.
+- **Distances:** Hipparcos, the new reduction (van Leeuwen 2007, VizieR I/311), one
+  request (`python tools/skystars/fetch.py distances`), built into `js/skydistances.js`
+  by `node tools/skystars/build.mjs`; the same source as the notables' distances, which
+  the tests check. A star is placed only when its parallax is at least 5 times its
+  error (`PLACED_SNR`, about 20%). Otherwise it is a dashed line along its direction from
+  the least distance the measurement allows (two errors) to the map's edge, and so is a
+  star placed past the edge; never a guessed point. A star the map already marks as a
+  notable (Betelgeuse, Deneb, Polaris, Rigel...) takes the notable's distance and source
+  instead (within 0.2 degrees), so it is never drawn in two places - the first look had
+  two Betelgeuses, Hipparcos's 152 pc and the notable's 168 - and the words say so.
+- **The place:** the smallest rung holding every placed star (`photoPlace`): the street
+  only for the likes of Sirius and Procyon alone; Cassiopeia the block; Orion (Rigel
+  260 pc) the neighborhood. There is no city yet, so anything farther is a dashed line.
+- **The view: side-on, not looking along the photo.** Claude first offered a view that
+  started looking out along the camera's direction "so at first it matches the photo",
+  then found the map's 3D is a parallel projection (no perspective): looking along the
+  photo, each star lands at distance times angle from the middle, so the near ones crowd
+  the centre and the pattern is lost. So the map opens side-on to the photo's direction
+  (`sideOnCamera`): the way the photo looked runs across the picture, to the right where
+  the camera allows (it has no roll), each star on a faint line from the Sun, so the lines'
+  lengths are the depth. Told the owner; a true view from the Sun would need a
+  perspective camera, which the map does not have.
+- **The marks:** as the selected star's street is drawn (cream disc sized by luminosity,
+  `markPxOf`, named, brighter names first), a click centring on the star; a notable the
+  photo shows too (Vega, Betelgeuse) is drawn once, as the photo's. Under the map, the
+  words (`photoWords`): how many, the nearest and farthest and how long their light took,
+  every star not placed and why; and "Clear the photo's stars", which also takes `photo`
+  out of the address.
+- The map page loads `js/photomap.js` (and the catalogue) only with `?photo=`, by a
+  dynamic import, so the page's preloads and service worker list stay as they were.
+
+**An idea, not built (owner, 2026-11-30):** Hank Green has a video whose idea is "all of
+the stars you can see are weird". The owner thinks that is a bit overstated but appears to
+hold up, and would like the site to highlight it somehow - "weird" meaning anything from
+exceptionally to just pretty uncommon (most stars are faint red dwarfs; the naked-eye ones
+are mostly the luminous few, seen from far off). Not ready for build options yet; the
+photo's stars on the map (luminosity, distance) are a natural place for it later. Any
+claim shown would need sources, like every fact on the site.

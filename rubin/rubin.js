@@ -984,6 +984,11 @@ function drawMap(digest) {
     let stars = null;
     /* The star of Gaia's picked, if one is: { rows, at, pc } (pick, in starLayer). */
     let pickedStar = null;
+    /* A sky photo's named stars (owner, 2026-11-30), from the sky-photo page's link
+       (?photo=; js/photomap.js, loaded only then): { stars, edgePc }, or null. */
+    let photo = null;
+    /* A notable the photo shows too is drawn once, as the photo's (same place, within 5%). */
+    const inPhoto = (n) => photo?.stars.some((s) => s.at && Math.hypot(s.at[0] * AU_PER_PARSEC - n.body.x, s.at[1] * AU_PER_PARSEC - n.body.y, s.at[2] * AU_PER_PARSEC - n.body.z) < 0.05 * s.pc * AU_PER_PARSEC);
     /* Each place its own stars (owner, 2026-11-19): out to the place's edge; none of Gaia's
        at the street or nearer. */
     const starsOut = () => (place.beyondStreet && shown.stars ? place.starsPc : 0);
@@ -1588,6 +1593,56 @@ function drawMap(digest) {
                 labels.push({ x, y, text: name, rank: -magOf(s.magByte) });
             }
         }
+        /* A sky photo's stars, marked as our street's are and named, each on a faint line
+           from the Sun so how far back it lies shows; a star past the map's edge, or too far
+           for Hipparcos to measure well, as a dashed line along its direction out to the
+           edge, from the least distance it can be - never a guessed point. */
+        if (photo) {
+            const edgeAU = (place.starsPc ?? place.radiusAU / AU_PER_PARSEC) * AU_PER_PARSEC;
+            const lines = [];
+            const marks = [];
+            for (const s of photo.stars) {
+                const rows = [[s.name, 'in your photo']];
+                if (s.pc && s.pc * AU_PER_PARSEC <= edgeAU) {
+                    const body = { x: s.at[0] * AU_PER_PARSEC, y: s.at[1] * AU_PER_PARSEC, z: s.at[2] * AU_PER_PARSEC };
+                    const [x, y] = at3(body.x, body.y, body.z);
+                    lines.push(svg('line', { x1: sx, y1: sy, x2: x, y2: y, stroke: C.muted, 'stroke-width': 1, opacity: 0.6, 'pointer-events': 'none' }));
+                    if (x < -20 || x > SIZE + 20 || y < -20 || y > SIZE + 20) continue;
+                    rows.push([lightYearsText(s.pc), 'from the Sun: its light left it that many years ago'], (s.source ? ['Distance from', s.source] : [`Measured to within ${s.errorPct}%`, 'by Hipparcos (van Leeuwen 2007)']), ['Click to centre the map on it']);
+                    const g = svg('g', { class: 'rubin-mark rubin-mark-pickable' });
+                    g.append(svg('circle', { cx: x, cy: y, r: 12, fill: 'transparent' }));
+                    g.append(svg('circle', { cx: x, cy: y, r: markPxOf(s.absV), fill: C.text, stroke: C.space, 'stroke-width': 2 }));
+                    attachDetails(g, rows);
+                    g.setAttribute('role', 'button');
+                    const pick = () => {
+                        hideTooltip();
+                        pickedStar = { rows: rows.slice(0, -1), at: body, pc: s.pc, name: s.name };
+                        centreOn(body);
+                    };
+                    g.addEventListener('click', pick);
+                    g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+                    g.addEventListener('dblclick', (e) => e.stopPropagation());
+                    marks.push(g);
+                    labels.push({ x, y, text: s.name, rank: -s.v });
+                    continue;
+                }
+                /* From the least distance it can be (or, past the edge, a stub) to the edge. */
+                const edgePc = edgeAU / AU_PER_PARSEC;
+                const fromPc = Math.min(s.pc ?? s.atLeastPc ?? 0, 0.85 * edgePc);
+                const [x1, y1] = at3(...s.way.map((c) => c * fromPc * AU_PER_PARSEC));
+                const [x2, y2] = at3(...s.way.map((c) => c * edgeAU));
+                rows.push(s.pc ? [lightYearsText(s.pc), "from the Sun, past this map's edge"]
+                    : s.atLeastPc ? ['Too far for Hipparcos to measure well:', `at least ${lightYearsText(s.atLeastPc)} away`]
+                        : ['Too far for Hipparcos to measure:', 'only its direction is drawn']);
+                const g = svg('g', { class: 'rubin-mark' });
+                g.append(svg('line', { x1, y1, x2, y2, stroke: 'transparent', 'stroke-width': 14 }));
+                g.append(svg('line', { x1, y1, x2, y2, stroke: C.text, 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }));
+                attachDetails(g, rows);
+                marks.push(g);
+                if (x2 > 0 && x2 < SIZE && y2 > 0 && y2 < SIZE) labels.push({ x: x2, y: y2, text: s.name, rank: -s.v });
+            }
+            parts.push(...lines, ...marks);
+        }
         /* The star of Gaia's picked: a ring about it, named by its distance, its details on
            hover; a click lets it go. Only where Gaia's stars are drawn. */
         if (pickedStar && starsOut() && pickedStar.pc <= starsOut()) {
@@ -1615,6 +1670,7 @@ function drawMap(digest) {
            block). A star a dot, a neutron star a small ring, a black hole a ring dark inside,
            a cluster or nebula a dashed circle, since it is no single point. */
         for (const n of notablesShown()) {
+            if (inPhoto(n)) continue;
             const { body } = n;
             const [x, y] = at3(body.x, body.y, body.z);
             if (!(x > 0 && x < SIZE && y > 0 && y < SIZE)) continue;
@@ -2516,6 +2572,47 @@ function drawMap(digest) {
         showPlace();
     }
     render();
+    /* A sky photo's stars (?photo=, from the sky-photo page): the map opens on the smallest
+       place that holds them, in 3D, side-on to the way the photo looked (js/photomap.js). */
+    const photoNote = el('div', { class: 'rubin-photo-note' });
+    photoNote.hidden = true;
+    frame.after(photoNote);
+    const clearPhoto = el('button', { type: 'button', class: 'rubin-tool' }, "Clear the photo's stars");
+    clearPhoto.addEventListener('click', () => {
+        photo = null;
+        photoNote.hidden = true;
+        const url = new URL(location.href);
+        url.searchParams.delete('photo');
+        history.replaceState(history.state, '', url);
+        render();
+    });
+    if (params.has('photo')) {
+        import('../js/photomap.js').then((m) => {
+            const stars = m.photoStars(m.parsePhoto(params.get('photo')));
+            if (!stars.length) return;
+            const target = PLACES[m.photoPlace(stars)] ?? PLACES.both;
+            photo = { stars, edgePc: target.starsPc ?? target.radiusAU / AU_PER_PARSEC };
+            place = target;
+            focus = null;
+            pickedStar = null;
+            threeD = true;
+            cam = m.sideOnCamera(m.photoWay(stars), TILT_3D);
+            view = homeView(place);
+            /* Framed on the photo's stars, so a handful 200 pc off are not lost in the
+               middle of a 1,000 pc view. */
+            const framed = m.photoFrame(stars, photo.edgePc);
+            if (framed) {
+                const [cx, cy, cz] = framed.centre.map((v) => v * AU_PER_PARSEC);
+                view = { ...view, cx, cy, cz, scale: Math.max(view.fitScale, (SIZE / 2 - 24) / (framed.radius * AU_PER_PARSEC)) };
+            }
+            showDepth();
+            showPlace();
+            photoNote.replaceChildren(...m.photoWords(stars, photo.edgePc).map((t) => el('p', { class: 'rubin-note' }, t)), clearPhoto);
+            photoNote.hidden = false;
+            render();
+            section.scrollIntoView({ block: 'start' });
+        }).catch(() => { /* offline, say: the map stands as it is */ });
+    }
 }
 
 /* ---- The chart ----------------------------------------------------------------------- */
