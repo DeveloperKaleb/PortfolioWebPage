@@ -5,17 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- viewport-fit=cover: so the browser reports where a phone's camera cut-out is
          (env(safe-area-inset-*)), and aim and shoot's full-screen bars keep clear of it. -->
-    <title>Stars in your photo (test) - Kaleb's Portfolio</title>
-    <!-- Sky photos, step 1 (NOTES.md, "Sky photos"): a test page, linked from nowhere yet.
-         It finds the stars in a photo and names them (step 2, js/skysolve.js). The
-         photo never leaves the phone: it is read and searched in this page. -->
-    <meta name="robots" content="noindex" />
+    <title>Stars in your photo - Kaleb's Portfolio</title>
+    <!-- Sky photos (NOTES.md, "Sky photos"): finds the stars in a photo and names them
+         (js/skysolve.js). Reached by the "Name the stars in your sky" button on Our Cosmic
+         Address. The photo never leaves the phone: it is read and searched in this page. -->
     <meta name="theme-color" content="#3b3026" />
     <!-- Night mode decides before the page paints (rubin/night.js), so a phone at night
          never flashes the day colours. -->
-    <script src="/PortfolioWebPage/rubin/night.js?v=20261130-1214"></script>
-    <link href="/PortfolioWebPage/vendor/normalize.css?v=20261130-1214" rel="stylesheet" />
-    <link href="/PortfolioWebPage/style.css?v=20261130-1214" rel="stylesheet" />
+    <script src="/PortfolioWebPage/rubin/night.js?v=20261130-1238"></script>
+    <link href="/PortfolioWebPage/vendor/normalize.css?v=20261130-1238" rel="stylesheet" />
+    <link href="/PortfolioWebPage/style.css?v=20261130-1238" rel="stylesheet" />
 </head>
 <body>
     <header id="global-nav"></header>
@@ -27,8 +26,8 @@
         <!-- Computers get the whole explanation; phones (pointer: coarse, style.css) one
              line, with the rest folded under "How it works" (owner, 2026-11-24). -->
         <p class="rubin-subtitle skyphoto-wide">
-            A test: take a photo of the night sky, outside after dark, and this page finds
-            its stars and names them. Your photo stays on your phone; nothing is uploaded.
+            Take a photo of the night sky, outside after dark, and this page finds its
+            stars and names them. Your photo stays on your phone; nothing is uploaded.
         </p>
         <p class="skyphoto-lead skyphoto-narrow">
             Point your phone at the night sky and find out which stars you're seeing.
@@ -145,9 +144,9 @@
             </div>
         </dialog>
     </main>
-    <script src="/PortfolioWebPage/scripts/nav.js?v=20261130-1214"></script>
-    <script src="/PortfolioWebPage/scripts/footer.js?v=20261130-1214"></script>
-    <script src="/PortfolioWebPage/scripts/offline.js?v=20261130-1214"></script>
-    <script type="module" src="./skyphoto.js?v=20261130-1214"></script>
+    <script src="/PortfolioWebPage/scripts/nav.js?v=20261130-1238"></script>
+    <script src="/PortfolioWebPage/scripts/footer.js?v=20261130-1238"></script>
+    <script src="/PortfolioWebPage/scripts/offline.js?v=20261130-1238"></script>
+    <script type="module" src="./skyphoto.js?v=20261130-1238"></script>
 </body>
 </html>

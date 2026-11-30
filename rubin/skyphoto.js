@@ -1,4 +1,4 @@
-/* The sky-photo test page (skyphoto.html). Two ways in:
+/* The sky-photo page (skyphoto.html). Two ways in:
  * - a photo chosen or taken with the phone's camera app: read in the browser, shrunk
  *   (js/skyphoto.js fitSize), its stars found and ringed, then named by the worker
  *   (skysolve-worker.js, js/skysolve.js) from their pattern alone;

@@ -22,7 +22,7 @@
     </script>
     <!-- The phone layout (html.phone) is decided before the page paints, by the sky-photo
          page's head script; data-layout-only keeps its night mode off here. -->
-    <script src="/PortfolioWebPage/rubin/night.js?v=20261130-1214" data-layout-only></script>
+    <script src="/PortfolioWebPage/rubin/night.js?v=20261130-1238" data-layout-only></script>
     <!-- Every module the page's two module scripts import, at any depth, so the browser
          fetches them together instead of finding them a round at a time (they came in
          three rounds). Unstamped, because that is the address an import asks for.
@@ -51,8 +51,8 @@
     <link rel="modulepreload" href="/PortfolioWebPage/js/starview.js" />
     <link rel="modulepreload" href="/PortfolioWebPage/js/notables.js" />
     <!-- Vendored - see the note in index.html. -->
-    <link href="/PortfolioWebPage/vendor/normalize.css?v=20261130-1214" rel="stylesheet" />
-    <link href="/PortfolioWebPage/style.css?v=20261130-1214" rel="stylesheet" />
+    <link href="/PortfolioWebPage/vendor/normalize.css?v=20261130-1238" rel="stylesheet" />
+    <link href="/PortfolioWebPage/style.css?v=20261130-1238" rel="stylesheet" />
 </head>
 <body>
     <!-- The mountain stream down the left margin and the forest floor down the right,
@@ -74,9 +74,10 @@
         <p class="rubin-subtitle">
             Everything near Earth, where it really is right now, from the Moon to <span class="rubin-nowrap">Sagittarius A*</span>.
         </p>
-        <!-- Sky photos (NOTES.md): linked while still being tried out (owner, 2026-11-22). -->
+        <!-- Sky photos (NOTES.md): a link while being tried out (owner, 2026-11-22), a
+             button of its own since 2026-11-30, the test wording dropped. -->
         <p class="rubin-skyphoto-link">
-            New, still being tested: <a href="/PortfolioWebPage/rubin/skyphoto.html">name the stars in your own photo of the night sky</a>.
+            <a class="rubin-skyphoto-button" href="/PortfolioWebPage/rubin/skyphoto.html">Name the stars in your sky</a>
         </p>
         <!-- The map first (owner, 2026-11-19): it is what the tab's name promises. The
              Rubin sections follow it. -->
@@ -300,10 +301,10 @@
         </div>
     </dialog>
 
-    <script src="/PortfolioWebPage/scripts/nav.js?v=20261130-1214"></script>
-    <script src="/PortfolioWebPage/scripts/footer.js?v=20261130-1214"></script>
-    <script type="module" blocking="render" src="/PortfolioWebPage/scripts/stream.js?v=20261130-1214"></script>
-    <script src="/PortfolioWebPage/scripts/offline.js?v=20261130-1214"></script>
-    <script type="module" src="./rubin.js?v=20261130-1214"></script>
+    <script src="/PortfolioWebPage/scripts/nav.js?v=20261130-1238"></script>
+    <script src="/PortfolioWebPage/scripts/footer.js?v=20261130-1238"></script>
+    <script type="module" blocking="render" src="/PortfolioWebPage/scripts/stream.js?v=20261130-1238"></script>
+    <script src="/PortfolioWebPage/scripts/offline.js?v=20261130-1238"></script>
+    <script type="module" src="./rubin.js?v=20261130-1238"></script>
 </body>
 </html>

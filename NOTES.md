@@ -5300,6 +5300,10 @@ from the start, dropped in step 2 while the pattern search was fast enough on cl
         page loses focus or is hidden within 1.5 s of "Send by email", the email app
         opened: the window closes and a thank-you shows for 8 s. If not, it stays open
         with "No email app opened? Copy the report".
+    - **Out of testing** (owner, 2026-11-30): the "New, still being tested" link on Our
+      Cosmic Address is now a button, "Name the stars in your sky", in the sky-photo
+      page's button colours; "(test)" and "A test:" are gone from the page. Help us
+      calibrate stays. Its noindex was removed the same day, so search engines may list it.
     - **Star names kept apart** (owner, 2026-11-30, from a saved Cassiopeia photo:
       Ruchbah's name was missing, Chi Cas's name sat by Ruchbah's ring, "Mu Andromedae"
       covered Almach's ring). `placeLabels` in js/skyphoto.js, brightest first: eight

@@ -2084,6 +2084,28 @@ main.rubin {
     margin: -8px auto 16px;
     text-align: center;
 }
+/* The way to the sky-photo page (owner, 2026-11-30): a button, in the sky-photo page's
+   own button colours (UI_COLORS.dialog*, contrast-checked). */
+.rubin-skyphoto-link a.rubin-skyphoto-button,
+.rubin-skyphoto-link a.rubin-skyphoto-button:link,
+.rubin-skyphoto-link a.rubin-skyphoto-button:visited {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 0.5rem 1.25rem;
+    background: #002e2c;                    /* UI_COLORS.dialogBackground */
+    color: #eff1c5;                         /* UI_COLORS.dialogText */
+    border: 2px solid #dfe38c;
+    border-radius: 6px;
+    font-weight: bold;
+    text-decoration: none;
+}
+.rubin-skyphoto-link a.rubin-skyphoto-button:hover,
+.rubin-skyphoto-link a.rubin-skyphoto-button:focus-visible {
+    text-decoration: underline;
+}
 
 .rubin-nowrap {
     white-space: nowrap;
