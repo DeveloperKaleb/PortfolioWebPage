@@ -5398,3 +5398,41 @@ exceptionally to just pretty uncommon (most stars are faint red dwarfs; the nake
 are mostly the luminous few, seen from far off). Not ready for build options yet; the
 photo's stars on the map (luminosity, distance) are a natural place for it later. Any
 claim shown would need sources, like every fact on the site.
+
+## Photo view: the photo's stars, locked on the street (owner, 2026-12-11)
+
+The owner asked for the map opened from a sky photo to stop jumping into the full map and
+instead open "locked on the community of stars within 15 lys", centred on the Sun, so the
+reader can move about without the map recentring or leaving the local stars, clearly marked
+as locked, with a prominent way to unlock it from "photo view".
+
+- **Where:** always the galactic street (`PHOTO_VIEW_PLACE` in js/photomap.js), every
+  system within a million AU (15.8 light years), whole view, the Sun in the middle, in 3D
+  side-on to the photo (`sideOnCamera`, as before). This replaces opening on the smallest
+  place holding every star (`photoPlace`, still in the module and its tests, now unused by
+  the page) and framing on them (`photoFrame`, likewise). Most stars bright enough to
+  photograph lie past the street; the globe below points to them.
+- **Locked:** `centreOn` and `goTo` do nothing; Go to, its Filter, the four place buttons
+  (the phone's Places menu) are disabled. Turning, zooming, Flat/3D, Whole view, Show,
+  Spacecraft and full screen all work. Picking still shows an orbit, card or size, without
+  moving the map; a crowd's "zoom in until they part" zooms where the map is. Hover rows that
+  promise centring are reworded (`lockedRow`, through `rowWords` in rubin/rubin.js).
+- **Marked:** a 4px outline in the watch colour inside the map's frame, and a badge on its
+  top-left corner, "Photo view: locked", with a filled "Unlock map" button (the phone's zoom
+  buttons are on the right). Above the photo's words, `lockWords` says what the lock is.
+- **Unlocked:** everything works again and the photo's stars stay; the words under the map
+  follow wherever it goes (each place's edge). "Back to photo view" locks it again;
+  "Clear the photo's stars" ends it. Reloading the link opens photo view again.
+- **The photo's stars stand out (owner, 2026-12-11, same day):** each placed star wears a
+  ring in the watch yellow, the lock's colour, and in photo view the street's other stars
+  fade to the background, unnamed and without their lines down to the plane, as when the
+  map is centred on a far star. The photo's Sirius is drawn over the street's own.
+- **A globe, not dashed lines (owner, same day):** the dashed stubs at the edge are gone.
+  In photo view the photo's stars the picture does not show - past the street, too far for
+  Hipparcos, or turned or zoomed out of the picture - share one globe like SagA's at the
+  map's foot, left, its arrow and label in the photo's yellow: "Toward" and their names,
+  brightest first, separated by commas (`towardLines`). The arrow is the average of their
+  directions from here (`photoWay`), so bringing one into view takes it off the list and
+  moves the arrow. A first build gave each cluster of directions its own globe; the owner
+  asked for the one average instead.
+  Unlocked, stars past the edge are not drawn at all, only listed under the map.

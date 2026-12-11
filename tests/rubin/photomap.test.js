@@ -1,11 +1,11 @@
 import { describe, test, expect } from 'vitest';
-import { parsePhoto, distanceOf, photoStars, photoPlace, photoWay, sideOnCamera, photoWords, PHOTO_MAX, PLACED_SNR } from '../../js/photomap.js';
+import { parsePhoto, distanceOf, photoStars, photoPlace, photoWay, sideOnCamera, photoWords, PHOTO_MAX, PLACED_SNR, PHOTO_VIEW_PLACE, lockedRow, lockWords, towardLines } from '../../js/photomap.js';
 import { photoLink, PHOTO_LINK_MAX, MAP_PAGE } from '../../js/skyphoto.js';
 import { DISTANCES } from '../../js/skydistances.js';
 import { STARS, STAR_COUNT } from '../../js/skystars.js';
 import { NOTABLES } from '../../js/notables.js';
 import { projector, TILT_3D } from '../../js/rubinview.js';
-import { BLOCK_PC, NEIGHBORHOOD_PC } from '../../js/starview.js';
+import { BLOCK_PC, NEIGHBORHOOD_PC, STREET_PC } from '../../js/starview.js';
 
 /* A sky photo's stars on the Cosmic Address map (owner, 2026-11-30). */
 
@@ -126,5 +126,52 @@ describe('the words under the map', () => {
         const words = photoWords(stars, NEIGHBORHOOD_PC).join(' ');
         expect(words).toMatch(/Past this map's edge.*Far \(6,500 light years\)/);
         expect(words).toMatch(/Too far for Hipparcos to measure well.*Loose \(at least 1,300 light years\) and Lost/);
+    });
+});
+
+describe('photo view: locked on the galactic street about the Sun (owner, 2026-12-11)', () => {
+    test('it is the street, the stars within 15.8 light years', () => {
+        expect(PHOTO_VIEW_PLACE).toBe('both');
+        expect(STREET_PC * 3.261564).toBeCloseTo(15.8, 1);
+        expect(lockWords()).toContain('within 15.8 light years');
+        expect(lockWords()).toContain('Unlock map');
+    });
+
+    test('a hover row no longer promises to centre the map, but keeps what a click still does', () => {
+        expect(lockedRow(['Click to centre the map on it,', 'and show its orbit and its card'])).toEqual(['Click to show its orbit and its card', '(photo view keeps the Sun in the middle)']);
+        expect(lockedRow(['Click to centre the map on it', 'and show its orbit'])).toEqual(['Click to show its orbit', '(photo view keeps the Sun in the middle)']);
+        expect(lockedRow(['Click to centre the map on it'])[1]).toBe('unlock the map to centre on this');
+        expect(lockedRow(['Click to centre the map on it', ''])[1]).toBe('unlock the map to centre on this');
+        expect(lockedRow(['Click to centre the map on them'])[0]).toMatch(/^Photo view/);
+    });
+
+    test('every other row is left as it is', () => {
+        const row = ['Sirius', 'in your photo'];
+        expect(lockedRow(row)).toBe(row);
+        expect(lockedRow(['Click to zoom in until they part'])).toEqual(['Click to zoom in until they part']);
+    });
+});
+
+describe("photo view's globe for the stars the picture cannot show (owner, 2026-12-11)", () => {
+    test("the arrow is the average of the unseen stars' directions, and moves as one comes into view", () => {
+        const orion = photoStars(ORION);
+        const all = photoWay(orion);
+        const less = photoWay(orion.filter((s) => s.name !== 'Rigel'));
+        expect(Math.hypot(...all)).toBeCloseTo(1, 6);
+        expect(all.every((c, k) => Math.abs(c - less[k]) < 1e-9)).toBe(false);
+    });
+
+    test('the label: "Toward", then the names separated by commas, never split', () => {
+        expect(towardLines(['Vega'])).toEqual(['Toward Vega']);
+        const lines = towardLines(['Rigel', 'Betelgeuse', 'Bellatrix', 'Alnilam']);
+        expect(lines.join(' ')).toBe('Toward Rigel, Betelgeuse, Bellatrix, Alnilam');
+        for (const line of lines) expect(line.length).toBeLessThanOrEqual(18);
+        expect(towardLines(['Alpha Centauri A and B'])).toEqual(['Toward', 'Alpha Centauri A and B']);
+    });
+
+    test('the words point to the globe only in photo view', () => {
+        const stars = photoStars(ORION);
+        expect(photoWords(stars, STREET_PC, { globes: true }).join(' ')).toMatch(/the yellow globe at the foot of the map points/);
+        expect(photoWords(stars, STREET_PC).join(' ')).not.toMatch(/globe|dashed/);
     });
 });

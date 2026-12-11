@@ -147,12 +147,47 @@ export function photoFrame(stars, edgePc) {
     return { centre, radius: Math.min(edgePc, radius * 1.2) };
 }
 
+/* Photo view (owner, 2026-12-11): the map opens locked on the galactic street, every star
+   within a million AU (15.8 light years), with the Sun in the middle, so turning and zooming
+   never lose the Sun's neighbours; picking something shows it without moving the map, and
+   going elsewhere waits for "Unlock map". */
+export const PHOTO_VIEW_PLACE = 'both';
+
+/** A hover row as it reads in photo view, where nothing centres the map: "Click to centre
+    the map on it, and show its orbit and its card" keeps what a click still does. */
+export function lockedRow(row) {
+    if (!/^Click to centre the map on/.test(row[0])) return row;
+    const rest = String(row[1] ?? '').replace(/^and /, '').trim();
+    return rest ? [`Click to ${rest}`, '(photo view keeps the Sun in the middle)'] : ['Photo view keeps the Sun in the middle:', 'unlock the map to centre on this'];
+}
+
+/** The words above the photo's own, in photo view: what the lock is and how to leave it.
+    The street is every system within a million AU; its view reaches a little past that. */
+export function lockWords() {
+    return `Photo view: the map is held on the galactic street, every star within ${Number((STREET_PC * LY_PER_PARSEC).toFixed(1))} light years, with the Sun in the middle. Turn it and zoom it as you like; picking a star shows it without moving the map. "Unlock map" frees it to go anywhere.`;
+}
+
+/** Photo view's globe (owner, 2026-12-11), for the photo's stars the picture cannot show:
+    its label, "Toward" and their names separated by commas, in lines of about
+    width characters (a name is never split). */
+export function towardLines(names, width = 18) {
+    const lines = [];
+    let line = 'Toward';
+    names.forEach((name, k) => {
+        const word = k < names.length - 1 ? `${name},` : name;
+        if (`${line} ${word}`.length <= width) line = `${line} ${word}`;
+        else { lines.push(line); line = word; }
+    });
+    lines.push(line);
+    return lines;
+}
+
 const lightYears = (pc) => Number((pc * LY_PER_PARSEC).toPrecision(2)).toLocaleString('en-US');
 const list = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 
 /** The words under the map: what it shows, the nearest and farthest, how long their light
     took, and every star it could not place, and why. */
-export function photoWords(stars, edgePc) {
+export function photoWords(stars, edgePc, { globes = false } = {}) {
     const placed = stars.filter((s) => s.pc && s.pc <= edgePc).sort((a, b) => a.pc - b.pc);
     const out = [];
     const count = stars.length === 1 ? 'The star' : `The ${stars.length} stars`;
@@ -164,9 +199,11 @@ export function photoWords(stars, edgePc) {
     } else if (placed.length === 1) {
         out.push(`${placed[0].name} is ${lightYears(placed[0].pc)} light years away: the light in your photo left it ${lightYears(placed[0].pc)} years ago.`);
     }
+    /* In photo view the globe on the map points to the rest; otherwise they are only listed. */
+    const way = globes ? ', where the yellow globe at the foot of the map points' : '';
     const beyond = stars.filter((s) => s.pc && s.pc > edgePc);
-    if (beyond.length) out.push(`Past this map's edge, along the dashed ${beyond.length === 1 ? 'line' : 'lines'}: ${list(beyond.map((s) => `${s.name} (${lightYears(s.pc)} light years)`))}.`);
+    if (beyond.length) out.push(`Past this map's edge${way}: ${list(beyond.map((s) => `${s.name} (${lightYears(s.pc)} light years)`))}.`);
     const loose = stars.filter((s) => !s.pc);
-    if (loose.length) out.push(`Too far for Hipparcos to measure well, so only a direction (dashed): ${list(loose.map((s) => (s.atLeastPc ? `${s.name} (at least ${lightYears(s.atLeastPc)} light years)` : s.name)))}.`);
+    if (loose.length) out.push(`Too far for Hipparcos to measure well, so only their direction is known${globes ? ', where the yellow globe points' : ''}: ${list(loose.map((s) => (s.atLeastPc ? `${s.name} (at least ${lightYears(s.atLeastPc)} light years)` : s.name)))}.`);
     return out;
 }

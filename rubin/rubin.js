@@ -97,8 +97,11 @@ function svg(tag, attrs = {}, text) {
 }
 
 /* One tooltip for the page: the value leads, the name follows. */
+/* How a hover row reads now: as written, or reworded in a sky photo's photo view, where a
+   click no longer centres the map (lockedRow in js/photomap.js). */
+let rowWords = (row) => row;
 function showTooltip(rows, x, y) {
-    tooltip.replaceChildren(...rows.map(([strong, rest, color]) => {
+    tooltip.replaceChildren(...rows.map(rowWords).map(([strong, rest, color]) => {
         const row = el('div', { class: 'rubin-tooltip-row' });
         if (color) row.append(el('span', { class: 'rubin-key', style: `background:${color}` }));
         row.append(el('strong', {}, strong));
@@ -117,7 +120,7 @@ const hideTooltip = () => { tooltip.hidden = true; };
 function attachDetails(target, rows) {
     target.setAttribute('tabindex', '0');
     target.setAttribute('role', 'img');
-    target.setAttribute('aria-label', rows.map((r) => `${r[0]} ${r[1] ?? ''}`.trim()).join('; '));
+    target.setAttribute('aria-label', rows.map(rowWords).map((r) => `${r[0]} ${r[1] ?? ''}`.trim()).join('; '));
     target.addEventListener('pointermove', (e) => showTooltip(rows, e.clientX, e.clientY));
     target.addEventListener('pointerleave', hideTooltip);
     target.addEventListener('focus', () => {
@@ -985,8 +988,14 @@ function drawMap(digest) {
     /* The star of Gaia's picked, if one is: { rows, at, pc } (pick, in starLayer). */
     let pickedStar = null;
     /* A sky photo's named stars (owner, 2026-11-30), from the sky-photo page's link
-       (?photo=; js/photomap.js, loaded only then): { stars, edgePc }, or null. */
+       (?photo=; js/photomap.js, loaded only then): { stars }, or null. */
     let photo = null;
+    /* js/photomap.js, once loaded for a photo. */
+    let photoModule = null;
+    /* Photo view (owner, 2026-12-11): with a photo's stars the map opens locked on the
+       galactic street about the Sun. Turning and zooming work; nothing recentres it and no
+       place changes until "Unlock map" (photoLock, below). */
+    let locked = false;
     /* A notable the photo shows too is drawn once, as the photo's (same place, within 5%). */
     const inPhoto = (n) => photo?.stars.some((s) => s.at && Math.hypot(s.at[0] * AU_PER_PARSEC - n.body.x, s.at[1] * AU_PER_PARSEC - n.body.y, s.at[2] * AU_PER_PARSEC - n.body.z) < 0.05 * s.pc * AU_PER_PARSEC);
     /* Each place its own stars (owner, 2026-11-19): out to the place's edge; none of Gaia's
@@ -1362,11 +1371,13 @@ function drawMap(digest) {
             const { body } = PICKABLE[key];
             const [x, y] = at3(body.x, body.y, body.z ?? 0);
             if (x < -20 || x > SIZE + 20 || y < -20 || y > SIZE + 20) return;
-            drop(body, x, y);
+            /* In photo view the street's stars are background: no line down to the plane. */
+            if (!(locked && photo && key !== 'body:sun')) drop(body, x, y);
             const chosen = bodiesPicked.has(key);
             /* Focused on a far star, the street's stars fade to the background, unnamed;
-               the Sun stays (streetFaded). */
-            const faded = key !== 'body:sun' && streetFaded();
+               the Sun stays (streetFaded). So do they in photo view (owner, 2026-12-11),
+               behind the photo's own stars, which are drawn over any of them it shows. */
+            const faded = key !== 'body:sun' && (streetFaded() || (locked && !!photo));
             const g = svg('g', { class: `rubin-mark rubin-mark-pickable${chosen ? ' is-selected' : ''}${faded ? ' is-background' : ''}` });
             g.append(svg('circle', { cx: x, cy: y, r: 12, fill: 'transparent' }));
             g.append(svg('circle', { cx: x, cy: y, r: faded ? Math.min(radius, 2) : radius, fill, stroke: C.space, 'stroke-width': faded ? 0 : 2 }));
@@ -1473,7 +1484,8 @@ function drawMap(digest) {
         const GLOBE_R = 30;
         const { forward } = skyBasis(cam);
         const depthOf = (v) => v[0] * forward[0] + v[1] * forward[1] + v[2] * forward[2];
-        const arrow = (ax, ay, way, label, rows) => {
+        /* label: one line, or several (photo view's lists of stars), stacked upward. */
+        const arrow = (ax, ay, way, label, rows, { color = C.text } = {}) => {
             const n = Math.hypot(...way);
             const unit = way.map((v) => v / n);
             const onGlobe = (v, k = GLOBE_R) => {
@@ -1507,8 +1519,8 @@ function drawMap(digest) {
                 const out = [];
                 if (long < 6) {
                     /* Straight at the reader, a dot; straight away, a cross. */
-                    if (away) out.push(svg('path', { d: `M${ax - 5},${ay - 5}L${ax + 5},${ay + 5}M${ax - 5},${ay + 5}L${ax + 5},${ay - 5}`, stroke: C.text, 'stroke-width': 1.5 }));
-                    else out.push(svg('circle', { cx: ax, cy: ay, r: 3.5, fill: C.text }));
+                    if (away) out.push(svg('path', { d: `M${ax - 5},${ay - 5}L${ax + 5},${ay + 5}M${ax - 5},${ay + 5}L${ax + 5},${ay - 5}`, stroke: color, 'stroke-width': 1.5 }));
+                    else out.push(svg('circle', { cx: ax, cy: ay, r: 3.5, fill: color }));
                     return out;
                 }
                 const [dx, dy] = [(tx - ax) / long, (ty - ay) / long];
@@ -1516,7 +1528,7 @@ function drawMap(digest) {
                     const c = Math.cos(turn), s2 = Math.sin(turn);
                     return `${(tx + (dx * c - dy * s2) * 8).toFixed(1)},${(ty + (dx * s2 + dy * c) * 8).toFixed(1)}`;
                 };
-                const look = { stroke: C.text, 'stroke-width': 1.5, opacity: (1 - 0.55 * Math.max(0, depthOf(unit))).toFixed(2) };
+                const look = { stroke: color, 'stroke-width': 1.5, opacity: (1 - 0.55 * Math.max(0, depthOf(unit))).toFixed(2) };
                 out.push(svg('line', { x1: ax, y1: ay, x2: tx, y2: ty, ...look }));
                 out.push(svg('polyline', { points: `${head(Math.PI * 5 / 6)} ${tx.toFixed(1)},${ty.toFixed(1)} ${head(-Math.PI * 5 / 6)}`, fill: 'none', ...look }));
                 return out;
@@ -1532,7 +1544,12 @@ function drawMap(digest) {
                 g.append(svg('line', { x1: ax, y1: ay, x2: fx, y2: fy, stroke: C.muted, 'stroke-width': 1, opacity: 0.6, 'stroke-dasharray': '1 2' }));
             }
             g.append(...pointer());
-            g.append(svg('text', { x: ax, y: ay - GLOBE_R - 8, 'text-anchor': 'middle', class: 'rubin-axis' }, label));
+            const labelLines = [label].flat();
+            /* Kept inside the map: a long line beside a corner globe slides in from the edge
+               (about 6.5 px a character at the axis text's 12 px). */
+            const half = Math.max(...labelLines.map((line) => line.length)) * 3.25 + 4;
+            const lx = Math.min(Math.max(ax, half), SIZE - half);
+            labelLines.forEach((line, k) => g.append(svg('text', { x: lx, y: ay - GLOBE_R - 8 - (labelLines.length - 1 - k) * 14, 'text-anchor': 'middle', class: 'rubin-axis', ...(color === C.text ? {} : { style: `fill:${color}` }) }, line)));
             const tilt = Math.asin(Math.max(-1, Math.min(1, unit[2]))) * 180 / Math.PI;
             attachDetails(g, [...rows, [`${Math.abs(tilt).toFixed(0)}° ${tilt < 0 ? 'below' : 'above'} the plane of Earth's orbit,`, 'the ring round the globe']]);
             parts.push(g);
@@ -1549,6 +1566,26 @@ function drawMap(digest) {
                 ['The Sun and its neighbours orbit it', 'once in about 230 million years'],
                 ["Barnard's Star lies almost the same way", 'on our sky'],
             ]);
+        }
+        /* Photo view (owner, 2026-12-11): the photo's stars the picture does not show -
+           past the street's edge, too far to measure, or turned or zoomed out of the
+           picture - share one globe like SagA's, in the photo's yellow, at the foot's left.
+           Its arrow points the average of their directions from here (photoWay), so as one
+           comes into view it leaves the list and the arrow moves; its label names them all. */
+        if (photo && locked && photoModule) {
+            const edgeAU = (place.starsPc ?? place.radiusAU / AU_PER_PARSEC) * AU_PER_PARSEC;
+            const unseen = photo.stars.filter((s) => {
+                if (!(s.pc && s.pc * AU_PER_PARSEC <= edgeAU)) return true;
+                const [x, y] = at3(...s.at.map((c) => c * AU_PER_PARSEC));
+                return !(x > 0 && x < SIZE && y > 0 && y < SIZE);
+            });
+            if (unseen.length) {
+                arrow(48, SIZE - 52, photoModule.photoWay(unseen), photoModule.towardLines(unseen.map((s) => s.name), SIZE >= 600 ? 30 : 20), unseen.map((s) => [
+                    s.name,
+                    s.pc ? (s.pc * AU_PER_PARSEC > edgeAU ? `${lightYearsText(s.pc)} from the Sun, past this map's edge` : `${lightYearsText(s.pc)} from the Sun, out of the picture`)
+                        : s.atLeastPc ? `too far for Hipparcos to measure well: at least ${lightYearsText(s.atLeastPc)}` : 'too far for Hipparcos to measure',
+                ]), { color: C.watch });
+            }
         }
         /* The selected star's own street: each of its stars marked as ours are, named by
            its catalogue number, its details on hover; a click centres the map on it, and
@@ -1593,10 +1630,10 @@ function drawMap(digest) {
                 labels.push({ x, y, text: name, rank: -magOf(s.magByte) });
             }
         }
-        /* A sky photo's stars, marked as our street's are and named, each on a faint line
-           from the Sun so how far back it lies shows; a star past the map's edge, or too far
-           for Hipparcos to measure well, as a dashed line along its direction out to the
-           edge, from the least distance it can be - never a guessed point. */
+        /* A sky photo's stars, marked as our street's are, ringed in the photo's yellow
+           (owner, 2026-12-11) and named, each on a faint line from the Sun so how far back it
+           lies shows. A star past the map's edge, or too far for Hipparcos to measure well,
+           is not drawn (never a guessed point): in photo view a globe points its way. */
         if (photo) {
             const edgeAU = (place.starsPc ?? place.radiusAU / AU_PER_PARSEC) * AU_PER_PARSEC;
             const lines = [];
@@ -1608,10 +1645,12 @@ function drawMap(digest) {
                     const [x, y] = at3(body.x, body.y, body.z);
                     lines.push(svg('line', { x1: sx, y1: sy, x2: x, y2: y, stroke: C.muted, 'stroke-width': 1, opacity: 0.6, 'pointer-events': 'none' }));
                     if (x < -20 || x > SIZE + 20 || y < -20 || y > SIZE + 20) continue;
-                    rows.push([lightYearsText(s.pc), 'from the Sun: its light left it that many years ago'], (s.source ? ['Distance from', s.source] : [`Measured to within ${s.errorPct}%`, 'by Hipparcos (van Leeuwen 2007)']), ['Click to centre the map on it']);
+                    rows.push([lightYearsText(s.pc), 'from the Sun: its light left it that many years ago'], (s.source ? ['Distance from', s.source] : [s.errorPct < 1 ? 'Measured to better than 1%' : `Measured to within ${s.errorPct}%`, 'by Hipparcos (van Leeuwen 2007)']), ['Click to centre the map on it']);
                     const g = svg('g', { class: 'rubin-mark rubin-mark-pickable' });
                     g.append(svg('circle', { cx: x, cy: y, r: 12, fill: 'transparent' }));
-                    g.append(svg('circle', { cx: x, cy: y, r: markPxOf(s.absV), fill: C.text, stroke: C.space, 'stroke-width': 2 }));
+                    const r = markPxOf(s.absV);
+                    g.append(svg('circle', { cx: x, cy: y, r: r + 4.5, fill: 'none', stroke: C.watch, 'stroke-width': 2 }));
+                    g.append(svg('circle', { cx: x, cy: y, r, fill: C.text, stroke: C.space, 'stroke-width': 2 }));
                     attachDetails(g, rows);
                     g.setAttribute('role', 'button');
                     const pick = () => {
@@ -1624,22 +1663,7 @@ function drawMap(digest) {
                     g.addEventListener('dblclick', (e) => e.stopPropagation());
                     marks.push(g);
                     labels.push({ x, y, text: s.name, rank: -s.v });
-                    continue;
                 }
-                /* From the least distance it can be (or, past the edge, a stub) to the edge. */
-                const edgePc = edgeAU / AU_PER_PARSEC;
-                const fromPc = Math.min(s.pc ?? s.atLeastPc ?? 0, 0.85 * edgePc);
-                const [x1, y1] = at3(...s.way.map((c) => c * fromPc * AU_PER_PARSEC));
-                const [x2, y2] = at3(...s.way.map((c) => c * edgeAU));
-                rows.push(s.pc ? [lightYearsText(s.pc), "from the Sun, past this map's edge"]
-                    : s.atLeastPc ? ['Too far for Hipparcos to measure well:', `at least ${lightYearsText(s.atLeastPc)} away`]
-                        : ['Too far for Hipparcos to measure:', 'only its direction is drawn']);
-                const g = svg('g', { class: 'rubin-mark' });
-                g.append(svg('line', { x1, y1, x2, y2, stroke: 'transparent', 'stroke-width': 14 }));
-                g.append(svg('line', { x1, y1, x2, y2, stroke: C.text, 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }));
-                attachDetails(g, rows);
-                marks.push(g);
-                if (x2 > 0 && x2 < SIZE && y2 > 0 && y2 < SIZE) labels.push({ x: x2, y: y2, text: s.name, rank: -s.v });
             }
             parts.push(...lines, ...marks);
         }
@@ -1772,7 +1796,8 @@ function drawMap(digest) {
                     const open = () => {
                         hideTooltip();
                         if (together || spread === 0) { centreOn(centre); return; }
-                        const to = centredOn(view, [centre.x, centre.y, centre.z]);
+                        /* In photo view it zooms where it is, keeping the Sun in the middle. */
+                        const to = locked ? view : centredOn(view, [centre.x, centre.y, centre.z]);
                         setView(zoomAt(to, Math.max(2, (SIZE / 5) / (spread * view.scale))));
                     };
                     g.setAttribute('role', 'button');
@@ -1819,7 +1844,7 @@ function drawMap(digest) {
        its card too, without leaving the map (the map's table still goes to it). */
     const CLICK_ROW = ['Click to centre the map on it,', 'and show its orbit and its card'];
     function centreOn(body) {
-        if (travelling) return;
+        if (travelling || locked) return;
         focus = { x: body.x, y: body.y, z: body.z ?? 0 };
         cancelAnimationFrame(centring);
         const from = view;
@@ -1914,7 +1939,10 @@ function drawMap(digest) {
     const goList = el('ul', { id: 'rubin-map-go-list', class: 'rubin-map-go-list', role: 'listbox', 'aria-label': 'Star systems, nearest first' });
     /* "Zoom on" steps for each neighbour that has them, shown while there. */
     const zoomRows = new Map(system.systems.filter((on) => on.system.rungs).map((on) => [on.system.id, el('span', { class: 'rubin-map-zoom-on' })]));
+    /* Called once the map is somewhere new: the sky photo's words follow it (set below). */
+    let onPlaceShown = () => {};
     function showPlace() {
+        onPlaceShown();
         homeButton.setAttribute('aria-pressed', String(place.id === 'sun'));
         nearestButton.setAttribute('aria-pressed', String(place.id === 'both'));
         blockButton?.setAttribute('aria-pressed', String(place.id === 'block'));
@@ -1925,6 +1953,7 @@ function drawMap(digest) {
         reset.textContent = place.id === 'sun' ? 'Whole map' : 'Whole view';
     }
     function goTo(target, toView = homeView(target)) {
+        if (locked) return;
         cancelAnimationFrame(travelling);
         cancelAnimationFrame(centring);
         travelling = centring = 0;
@@ -2395,11 +2424,14 @@ function drawMap(digest) {
        filter, then Places (the Solar System and the three wide views, in a menu), Whole map, Flat or 3D, Show,
        Spacecraft and full screen; the menus open as sheets from the foot of the screen
        (style.css, html.phone). Nothing the map does is left out. */
+    /* The phone's Places menu button, which photo view turns off with the rest of travel. */
+    let placesToggle = null;
     if (PHONE) {
         const float = el('div', { class: 'rubin-map-float', role: 'group', 'aria-label': 'Zoom' });
         float.append(zoomIn, zoomOut);
         frame.append(float);
         const places = dropdown('Places ▾', 'rubin-map-places', 'Places the map can show', 'rubin-map-places');
+        placesToggle = places.box.querySelector('button');
         for (const button of [homeButton, nearestButton, blockButton, hoodButton].filter(Boolean)) {
             places.menu.append(button);
             button.addEventListener('click', () => places.open(false));
@@ -2572,15 +2604,71 @@ function drawMap(digest) {
         showPlace();
     }
     render();
-    /* A sky photo's stars (?photo=, from the sky-photo page): the map opens on the smallest
-       place that holds them, in 3D, side-on to the way the photo looked (js/photomap.js). */
+    /* A sky photo's stars (?photo=, from the sky-photo page; js/photomap.js). The map opens
+       in photo view (owner, 2026-12-11): locked on the galactic street with the Sun in the
+       middle, in 3D, side-on to the way the photo looked. A border and a badge on the map
+       say it is locked; "Unlock map" frees it, and "Back to photo view" returns. */
     const photoNote = el('div', { class: 'rubin-photo-note' });
     photoNote.hidden = true;
     frame.after(photoNote);
+    const lockBadge = el('div', { class: 'rubin-photo-lock' });
+    const unlockButton = el('button', { type: 'button', class: 'rubin-tool rubin-photo-unlock' }, 'Unlock map');
+    lockBadge.append(el('span', { class: 'rubin-photo-lock-label' }, 'Photo view: locked'), unlockButton);
+    lockBadge.hidden = true;
+    frame.append(lockBadge);
+    const relockButton = el('button', { type: 'button', class: 'rubin-tool' }, 'Back to photo view');
+    const unlockNoteButton = el('button', { type: 'button', class: 'rubin-tool' }, 'Unlock map');
     const clearPhoto = el('button', { type: 'button', class: 'rubin-tool' }, "Clear the photo's stars");
+    /* The words under the map, for wherever it is: the photo's stars against this place's edge. */
+    const photoEdgePc = () => place.starsPc ?? place.radiusAU / AU_PER_PARSEC;
+    const showPhotoNote = () => {
+        if (!photo || !photoModule) { photoNote.hidden = true; return; }
+        const words = photoModule.photoWords(photo.stars, photoEdgePc(), { globes: locked });
+        const buttons = el('div', { class: 'rubin-photo-buttons' });
+        buttons.append(locked ? unlockNoteButton : relockButton, clearPhoto);
+        photoNote.replaceChildren(
+            ...(locked ? [el('p', { class: 'rubin-note rubin-photo-lead' }, photoModule.lockWords())] : []),
+            ...words.map((t) => el('p', { class: 'rubin-note' }, t)),
+            buttons,
+        );
+        photoNote.hidden = false;
+    };
+    /* Everything that takes the map elsewhere waits while locked; turning, zooming, Flat and
+       3D, Whole view, Show and full screen stay. */
+    const travelControls = () => [homeButton, nearestButton, blockButton, hoodButton, goInput, filter.box.querySelector('button'), placesToggle].filter(Boolean);
+    function photoLock(on) {
+        locked = on;
+        stage.classList.toggle('is-photo-locked', on);
+        lockBadge.hidden = !on;
+        for (const control of travelControls()) control.disabled = on;
+        if (on) { closeGo(); filter.open?.(false); }
+        rowWords = on && photoModule ? photoModule.lockedRow : (row) => row;
+        showPhotoNote();
+        render();
+    }
+    /* Into photo view: the street, the Sun in the middle, side-on to the photo. */
+    function enterPhotoView() {
+        cancelAnimationFrame(travelling);
+        cancelAnimationFrame(centring);
+        cancelAnimationFrame(tipping);
+        travelling = centring = tipping = 0;
+        place = PLACES[photoModule.PHOTO_VIEW_PLACE];
+        focus = null;
+        pickedStar = null;
+        threeD = true;
+        cam = photoModule.sideOnCamera(photoModule.photoWay(photo.stars), TILT_3D);
+        view = homeView(place);
+        hideTooltip();
+        showDepth();
+        showPlace();
+        photoLock(true);
+    }
+    unlockButton.addEventListener('click', () => { photoLock(false); relockButton.focus(); });
+    unlockNoteButton.addEventListener('click', () => photoLock(false));
+    relockButton.addEventListener('click', () => { if (photo) enterPhotoView(); });
     clearPhoto.addEventListener('click', () => {
         photo = null;
-        photoNote.hidden = true;
+        photoLock(false);
         const url = new URL(location.href);
         url.searchParams.delete('photo');
         history.replaceState(history.state, '', url);
@@ -2590,29 +2678,14 @@ function drawMap(digest) {
         import('../js/photomap.js').then((m) => {
             const stars = m.photoStars(m.parsePhoto(params.get('photo')));
             if (!stars.length) return;
-            const target = PLACES[m.photoPlace(stars)] ?? PLACES.both;
-            photo = { stars, edgePc: target.starsPc ?? target.radiusAU / AU_PER_PARSEC };
-            place = target;
-            focus = null;
-            pickedStar = null;
-            threeD = true;
-            cam = m.sideOnCamera(m.photoWay(stars), TILT_3D);
-            view = homeView(place);
-            /* Framed on the photo's stars, so a handful 200 pc off are not lost in the
-               middle of a 1,000 pc view. */
-            const framed = m.photoFrame(stars, photo.edgePc);
-            if (framed) {
-                const [cx, cy, cz] = framed.centre.map((v) => v * AU_PER_PARSEC);
-                view = { ...view, cx, cy, cz, scale: Math.max(view.fitScale, (SIZE / 2 - 24) / (framed.radius * AU_PER_PARSEC)) };
-            }
-            showDepth();
-            showPlace();
-            photoNote.replaceChildren(...m.photoWords(stars, photo.edgePc).map((t) => el('p', { class: 'rubin-note' }, t)), clearPhoto);
-            photoNote.hidden = false;
-            render();
+            photoModule = m;
+            photo = { stars };
+            enterPhotoView();
             section.scrollIntoView({ block: 'start' });
         }).catch(() => { /* offline, say: the map stands as it is */ });
     }
+    /* Wherever the map goes once unlocked, the words follow it. */
+    onPlaceShown = showPhotoNote;
 }
 
 /* ---- The chart ----------------------------------------------------------------------- */
