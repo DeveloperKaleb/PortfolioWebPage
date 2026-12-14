@@ -5436,3 +5436,73 @@ as locked, with a prominent way to unlock it from "photo view".
   moves the arrow. A first build gave each cluster of directions its own globe; the owner
   asked for the one average instead.
   Unlocked, stars past the edge are not drawn at all, only listed under the map.
+
+## Gaia DR4 (owner, 2026-12-11)
+
+Gaia DR4 came out on 2 December 2026 (66 months of data against DR3's 34; positions at
+epoch J2017.5, DR3's were J2016.0). The owner asked for it on the site: the 1% stars with
+DR4's better distances, and the black holes, where DR4 changed the nearest one known.
+
+- **Corrected parallaxes (owner's choice):** DR4 gives each star a `tentative_parallax_bias`
+  (mas), and its black hole paper uses parallax less that bias. At the site's farthest 1%
+  stars the correction is a few percent of the distance, more than the 1% the site states,
+  so the site uses the corrected parallax everywhere, makes the 1% cut on it, and says so,
+  calling the correction tentative as ESA does. The bias is mostly negative, so most stars
+  come out a little nearer.
+- **The archive (2026-12-11):** anonymous queries still work. DR4's `random_index` is not
+  indexed (even a 20,000-row slice ran out of the 60 seconds), so `tools/gaiastars/
+  fetch-dr4.mjs` slices by `source_id`, which is (HEALPix level-12 pixel times 2^35), and
+  halves any slice that times out or reaches 50,000 rows. ADQL there still has no CASE.
+  A sample of eight sky patches had twice DR3's stars under 1% (42,270 against 21,056), so
+  the DR4 set should be about 11.7 million stars, against DR3's 5.8 million.
+- **Black holes (owner's rule):** every black hole DR4 confirmed within the space the 1%
+  stars fill. `gaiadr4.bh_two_body_orbit` holds the paper's 126 entries (Gaia Collaboration,
+  Mazeh, Panuzzo et al. 2026, arXiv 2612.04279); its confidence level 1 is the 26 black holes,
+  2 and 3 candidates. Saved as `tools/blackholes/bh_two_body_orbit.csv`, built into
+  `js/blackholes.js`. Gaia BH21, about 650 light years (199 pc), with a white dwarf, is the
+  nearest known and lies in the Galactic block; Gaia BH1 is now 473 pc (it was 477) and 8.7
+  Suns (El-Badry et al. had 9.6). The map's stars end at the neighborhood's edge (1,000 pc),
+  so `BLACK_HOLE_REACH_PC` is that for now: ten black holes. DR3's 1% stars reached about
+  1,300 pc; DR4's will reach farther, and if they do, whether the neighborhood grows to hold
+  them (and the black holes out there) is the owner's call.
+- **The words** come from the table only: distance, mass, what circles it (the table's notes
+  name a white dwarf and two hot subdwarfs; otherwise "a star"), its period, when found
+  (BH1 2022, BH2 2023, BH3 2024, the rest DR4) and the source. The old Gaia BH1 lines about
+  its star being Sun-like and as far out as Mars came from El-Badry et al. and are gone.
+  Note: the table's notes give BH3's paper as "2023 A&A 686, L2"; it is Panuzzo et al. 2024.
+- **The nearest systems (js/nearstars.js)** take DR4 where it measured a star cleanly (RUWE
+  under 1.4, or an orbit solution): 30 stars, their parallax errors three to five times
+  smaller and their distances moved mostly under 0.1%. Close pairs DR4 fits badly (Luyten
+  726-8, Wolf 424, Sirius B, Epsilon Indi B) keep DR3 and the published parallaxes; Struve
+  2398 and Groombridge 34 have no parallax in DR4's main table (only acceleration solutions)
+  and keep DR3. A wide companion still takes its primary's parallax: give 61 Cygni B its own
+  and the line-of-sight noise puts it 130 AU from A instead of 110 (tests/rubin/systems).
+- **Size on GitHub Pages:** DR3's set is 126 MB in gaia-stars (a separate Pages site; 1 GB
+  limit); DR4's should be about twice that. Both sit side by side only until the switch.
+  Visitors load the tiles in view under the star budget, so bandwidth does not grow with it.
+
+### The neighborhood stretched to 2,000 pc (owner, 2026-12-14)
+
+The owner's call, asked above: a neighborhood is a subunit of the city (the galaxy) drawn
+about us, so it reaches as far as Gaia's 1% stars do, and takes the black holes in that space.
+
+- **The DR4 tiles** (`node --max-old-space-size=8192 tools/gaiastars/build.mjs --dr4 --max-pc
+  100000`, then `names.mjs --dr4`): 12,421,974 stars (DR3: 5,837,823), 10,114 tiles, 99 MB
+  of tiles and 100 MB of ID files; 264 MB in all with the name files. 993,509 rows fell over
+  1% once corrected and were left out. 58,092 stars named; 403,058 of DR3's 481,045 stars with
+  identifiers matched a DR4 star in the set.
+- **How far they reach** (stars per 100 pc shell): 1.5 million at 400 pc, 360,000 at 1,000,
+  104,000 at 1,300, 3,600 at 2,000, none past 2,300. So `NEIGHBORHOOD_PC` is 2,000: 21 black
+  holes (Gaia BH21 in the block, twenty in the neighborhood, BH2 and BH3 among them); BH7, 2,118
+  pc out, is just past it.
+- **The brightness cut** (`magLimitOf`): DR4's median parallax error on its 1% stars is 0.0088
+  mas at G 13, 0.0186 at 15, 0.049 at 17: DR3's 1.58 times a magnitude from half its floor. So
+  `PARALLAX_FLOOR_MAS` is 0.0075 and `COMPLETE_TO_PC` 1,200 (was 600). The block now shows stars
+  to absolute G 9.6 (was 8.1); the neighborhood to 2.8. Past about 1,300 pc the stars thin as
+  Gaia's do, so the outer black holes (BH5, BH8, BH14) sit in sparse sky: that is the data.
+- Unnamed stars are called "Gaia DR4 <id>", from the tiles' own index (`releaseOf`), so
+  `?stars=` pointed at the DR3 folder still says DR3. Tabby's Star is placed by DR4 (437.9 pc).
+- **To go live, in this order:** copy `tools/gaiastars/out/dr4-100000pc` to gaia-stars as
+  `dr4-1pct` and push it there first; then push the site, whose `STARS_ROOT` names
+  `/gaia-stars/dr4-1pct`. Pushed the other way round, the map has no stars until the tiles land.
+  Keep `dr3-1pct` until the site has run on DR4 for a while; both fit (126 + 264 MB of 1 GB).

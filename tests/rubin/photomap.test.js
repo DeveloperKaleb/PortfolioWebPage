@@ -122,9 +122,9 @@ describe('the words under the map', () => {
     });
 
     test('name every star not placed, and say why', () => {
-        const stars = [{ name: 'Near', v: 1, pc: 20 }, { name: 'Far', v: 2, pc: 2000 }, { name: 'Loose', v: 3, atLeastPc: 400 }, { name: 'Lost', v: 4 }];
+        const stars = [{ name: 'Near', v: 1, pc: 20 }, { name: 'Far', v: 2, pc: 3000 }, { name: 'Loose', v: 3, atLeastPc: 400 }, { name: 'Lost', v: 4 }];
         const words = photoWords(stars, NEIGHBORHOOD_PC).join(' ');
-        expect(words).toMatch(/Past this map's edge.*Far \(6,500 light years\)/);
+        expect(words).toMatch(/Past this map's edge.*Far \(9,800 light years\)/);
         expect(words).toMatch(/Too far for Hipparcos to measure well.*Loose \(at least 1,300 light years\) and Lost/);
     });
 });

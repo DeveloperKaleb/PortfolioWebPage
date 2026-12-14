@@ -1,5 +1,5 @@
 """Writes js/nearstars.js: every other system within 1,000,000 AU, from the files in this
-folder (Gaia DR3, Hipparcos, 2MASS via the Gaia archive; NASA Exoplanet Archive) and the
+folder (Gaia DR4 and DR3, Hipparcos, 2MASS via the Gaia archive; NASA Exoplanet Archive) and the
 hand table below. Run once; the output is committed and shipped as static data."""
 import csv, math, os, json
 here = os.path.dirname(os.path.abspath(__file__))
@@ -11,7 +11,31 @@ gaia = {r['source_id']: r for r in csv.DictReader(open(os.path.join(here, 'gaia.
 hip = {r['hip']: r for r in csv.DictReader(open(os.path.join(here, 'hip.csv')))}
 ks = {r['id']: r for r in csv.DictReader(open(os.path.join(here, 'ks2.csv')))}
 
+# Gaia DR4 (2026-12-11, owner): gaia-dr4.csv is the DR4 row of each star in gaia.csv, found
+# through gaiadr4.dr3_neighbourhood (DR4 renumbered some stars):
+#   SELECT n.dr3_source_id, n.probable_match, n.angular_distance, n.magnitude_difference,
+#          g.source_id, g.ra, g.dec, g.ref_epoch, g.pmra, g.pmdec, g.parallax, g.parallax_error,
+#          g.tentative_parallax_bias, g.phot_g_mean_mag, g.bp_rp, g.ruwe, g.radial_velocity,
+#          g.astrometry_origin
+#   FROM gaiadr4.dr3_neighbourhood AS n JOIN gaiadr4.gaia_source AS g ON g.source_id = n.source_id
+#   WHERE n.dr3_source_id IN (<gaia.csv's source_ids>)
+# DR4 is used where it measured the star cleanly: a single-star fit with RUWE under 1.4, or
+# an orbit solution, and a parallax given. Its parallax is corrected by DR4's tentative bias,
+# as the site does for every Gaia star. Elsewhere (close pairs DR4 fits badly or blends; stars
+# whose DR4 parallax is only in its acceleration tables, Struve 2398 and Groombridge 34) DR3
+# stays. Pairs placed by their centre of gravity (gaia_centre) keep DR3 and published parallaxes.
+dr4 = {r['dr3_source_id']: r for r in csv.DictReader(open(os.path.join(here, 'gaia-dr4.csv')))
+       if r['probable_match'] == 'true' and r['parallax']
+       and (r['astrometry_origin'].startswith('nss_') or (r['ruwe'] and float(r['ruwe']) < 1.4))}
+def plx(sid):
+    """A star's parallax (mas): DR4's, corrected, where DR4 measured it cleanly; else DR3's."""
+    r = dr4.get(sid)
+    if r: return float(r['parallax']) - float(r['tentative_parallax_bias'] or 0)
+    return float(gaia[sid]['parallax'])
 def g(sid, parallax=None):
+    r = dr4.get(sid)
+    if r:
+        return dict(ra=float(r['ra']), dec=float(r['dec']), epoch=float(r['ref_epoch']), pmRa=float(r['pmra']), pmDec=float(r['pmdec']), parallax=parallax or plx(sid), src=f"Gaia DR4 {r['source_id']}, parallax corrected by DR4's tentative bias")
     r = gaia[sid]
     return dict(ra=float(r['ra']), dec=float(r['dec']), epoch=2016.0, pmRa=float(r['pmra']), pmDec=float(r['pmdec']), parallax=parallax or float(r['parallax']), src=f'Gaia DR3 {sid}')
 def h(hid, parallax=None):
@@ -100,8 +124,8 @@ def system(id, name, sky, members, **kw):
     S.append(s)
 
 
-system('wolf359', 'Wolf 359', g('3864972938605115520'), [M('wolf359', 'Wolf 359', 'M6 V', mann('3864972938605115520', 415.179), 'A small red dwarf that often flares')])
-system('lalande21185', 'Lalande 21185', g('762815470562110464'), [M('lalande21185', 'Lalande 21185', 'M2 V', mann('762815470562110464', 392.753), "The brightest red dwarf in the northern sky, though too faint to see without a telescope")],
+system('wolf359', 'Wolf 359', g('3864972938605115520'), [M('wolf359', 'Wolf 359', 'M6 V', mann('3864972938605115520', plx('3864972938605115520')), 'A small red dwarf that often flares')])
+system('lalande21185', 'Lalande 21185', g('762815470562110464'), [M('lalande21185', 'Lalande 21185', 'M2 V', mann('762815470562110464', plx('762815470562110464')), "The brightest red dwarf in the northern sky, though too faint to see without a telescope")],
        planets=[P('lalande21185', 'Lalande 21185 b', 0.07879), P('lalande21185', 'Lalande 21185 c', 2.94)])
 system('sirius', 'Sirius', sirius_sky, [
     M('siriusA', 'Sirius A', 'A1 V', measured(1.7144), 'The brightest star in our night sky'),
@@ -111,13 +135,13 @@ system('luyten7268', 'Luyten 726-8', gaia_centre('5140693571158739840', '5140693
     M('blCeti', 'BL Ceti (Luyten 726-8 A)', 'M5.5 V', typical(0.15, 0.03)),
     M('uvCeti', 'UV Ceti (Luyten 726-8 B)', 'M6 V', typical(0.14, 0.03), 'The flare star all flare stars of its kind are named after'),
 ], pairs=[{'key': 'luyten7268', 'name': 'Luyten 726-8 A and B', 'a': 'blCeti', 'b': 'uvCeti', 'orbit': orbit(GL65_ORBIT, 371.92), 'markPx': 3}])
-system('ross154', 'Ross 154', g('4075141768785646848'), [M('ross154', 'Ross 154', 'M3.5 Ve', mann('4075141768785646848', 336.027))])
-system('ross248', 'Ross 248', g('1926461164913660160'), [M('ross248', 'Ross 248', 'M5.0 V', mann('1926461164913660160', 316.481), 'Coming toward us: in about 36,000 years it will be the nearest star to the Sun')])
+system('ross154', 'Ross 154', g('4075141768785646848'), [M('ross154', 'Ross 154', 'M3.5 Ve', mann('4075141768785646848', plx('4075141768785646848')))])
+system('ross248', 'Ross 248', g('1926461164913660160'), [M('ross248', 'Ross 248', 'M5.0 V', mann('1926461164913660160', plx('1926461164913660160')), 'Coming toward us: in about 36,000 years it will be the nearest star to the Sun')])
 system('epsEri', 'Epsilon Eridani', g('5164707970261890560'), [M('epsEri', 'Epsilon Eridani', 'K2 V', measured(0.735), 'A young orange dwarf, ringed by dust')],
        planets=[P('epsEri', 'Epsilon Eridani b', 3.53)])
 system('lacaille9352', 'Lacaille 9352', g('6553614253923452800'), [M('lacaille9352', 'Lacaille 9352', 'M2 V', catalogue(0.468, 0.02))],
        planets=[P('lacaille9352', 'Lacaille 9352 e', 0.0417), P('lacaille9352', 'Lacaille 9352 b', 0.0683), P('lacaille9352', 'Lacaille 9352 c', 0.121), P('lacaille9352', 'Lacaille 9352 d', 0.212)])
-system('ross128', 'Ross 128', g('3796072592206250624'), [M('ross128', 'Ross 128', 'M4 V', mann('3796072592206250624', 296.305), 'One of the quietest red dwarfs, seldom flaring')],
+system('ross128', 'Ross 128', g('3796072592206250624'), [M('ross128', 'Ross 128', 'M4 V', mann('3796072592206250624', plx('3796072592206250624')), 'One of the quietest red dwarfs, seldom flaring')],
        planets=[P('ross128', 'Ross 128 b', 0.0496)])
 system('ezAqr', 'EZ Aquarii', lit(hms(22, 38, 33.73), dms(-15, 17, 57.3), 2314, 2295, 293.6, 'Wikipedia: 2MASS position, Salim & Gould 2003 drift, Torres 2009 parallax'), [
     M('ezAqrA', 'EZ Aquarii A', 'M5 V', typical(0.15, 0.03)),
@@ -126,24 +150,24 @@ system('ezAqr', 'EZ Aquarii', lit(hms(22, 38, 33.73), dms(-15, 17, 57.3), 2314, 
 ], groups=[{'key': 'ezAqr', 'name': 'EZ Aquarii A, B and C', 'members': ['ezAqrA', 'ezAqrC', 'ezAqrB'], 'seenNear': 2.5, 'apartText': 'A and C round each other in 3.8 days; B rounds both every 2.25 years, about 1.2 AU off'}])
 system('61cyg', '61 Cygni', g('1872046609345556480'), [
     M('61cygA', '61 Cygni A', 'K5 V', measured(0.665), 'The first star whose distance was measured, by Bessel in 1838'),
-    M('61cygB', '61 Cygni B', 'K7 V', measured(0.595), sky=g('1872046574983497216', 285.99494829578117)),
+    M('61cygB', '61 Cygni B', 'K7 V', measured(0.595), sky=g('1872046574983497216', plx('1872046609345556480'))),
 ], centreName='61 Cygni A')
 system('procyon', 'Procyon', procyon_sky, [
     M('procyonA', 'Procyon A', 'F5 IV-V', measured(2.043), 'Starting to swell into a giant: about twice the Sun across'),
     M('procyonB', 'Procyon B', 'DQZ', measured(0.01232), 'A white dwarf'),
 ], pairs=[{'key': 'procyon', 'name': 'Procyon A and B', 'a': 'procyonA', 'b': 'procyonB', 'orbit': orbit(PROCYON, 285.0), 'markPx': 4.5}])
-s2398 = 283.8401180184389
+s2398 = plx('2154880616774131840')
 system('struve2398', 'Struve 2398', g('2154880616774131840'), [
     M('struve2398A', 'Struve 2398 A', 'M3 V', mann('2154880616774131840', s2398)),
     M('struve2398B', 'Struve 2398 B', 'M3.5 V', mann('2154880616774131712', s2398), sky=g('2154880616774131712', s2398)),
 ], centreName='Struve 2398 A', planets=[P('struve2398A', 'Struve 2398 A b', 0.068), P('struve2398B', 'Struve 2398 B c', 0.139)])
-g34 = 280.706821579123
+g34 = plx('385334230892516480')
 system('groombridge34', 'Groombridge 34', g('385334230892516480'), [
     M('groombridge34A', 'Groombridge 34 A', 'M2 V', mann('385334230892516480', g34)),
     M('groombridge34B', 'Groombridge 34 B', 'M3.5 V', mann('385334196532776576', g34), sky=g('385334196532776576', g34)),
 ], centreName='Groombridge 34 A', planets=[P('groombridge34A', 'Groombridge 34 A b', 0.072, 'candidate'), P('groombridge34A', 'Groombridge 34 A c', 5.4)])
-system('dxCnc', 'DX Cancri', g('703790044252850688'), [M('dxCnc', 'DX Cancri', 'M6.5 V', mann('703790044252850688', 279.25))])
-eps = 274.8431415216296
+system('dxCnc', 'DX Cancri', g('703790044252850688'), [M('dxCnc', 'DX Cancri', 'M6.5 V', mann('703790044252850688', plx('703790044252850688')))])
+eps = plx('6412595290592307840')
 system('epsInd', 'Epsilon Indi', g('6412595290592307840'), [
     M('epsIndA', 'Epsilon Indi A', 'K5 V', catalogue(0.713, 0.02)),
     M('epsIndBa', 'Epsilon Indi Ba', 'T1', TUNDR),
@@ -152,19 +176,19 @@ system('epsInd', 'Epsilon Indi', g('6412595290592307840'), [
    groups=[{'key': 'epsIndB', 'name': 'Epsilon Indi Ba and Bb', 'members': ['epsIndBa', 'epsIndBb'], 'sky': g('6412596012146801152', eps), 'seenNear': 3.5, 'apartText': 'about 2.4 AU apart, round each other every 11 years'}])
 system('tauCet', 'Tau Ceti', g('2452378776434477184'), [M('tauCet', 'Tau Ceti', 'G8 V', measured(0.793), 'The nearest single star like the Sun')],
        planets=[P('tauCet', 'Tau Ceti g', 0.133, 'candidate'), P('tauCet', 'Tau Ceti h', 0.243, 'candidate'), P('tauCet', 'Tau Ceti f', 1.334, 'candidate')])
-system('gj1061', 'GJ 1061', g('4848140361962951552'), [M('gj1061', 'GJ 1061', 'M5.5 V', mann('4848140361962951552', 272.162))],
+system('gj1061', 'GJ 1061', g('4848140361962951552'), [M('gj1061', 'GJ 1061', 'M5.5 V', mann('4848140361962951552', plx('4848140361962951552')))],
        planets=[P('gj1061', 'GJ 1061 b', 0.021), P('gj1061', 'GJ 1061 c', 0.0342), P('gj1061', 'GJ 1061 d', 0.054)])
-system('yzCet', 'YZ Ceti', g('2358524597030794112'), [M('yzCet', 'YZ Ceti', 'M4.0 Ve', mann('2358524597030794112', 269.057))],
+system('yzCet', 'YZ Ceti', g('2358524597030794112'), [M('yzCet', 'YZ Ceti', 'M4.0 Ve', mann('2358524597030794112', plx('2358524597030794112')))],
        planets=[P('yzCet', 'YZ Ceti b', 0.01634), P('yzCet', 'YZ Ceti c', 0.02156), P('yzCet', 'YZ Ceti d', 0.02851)])
-system('luytensStar', "Luyten's Star", g('3139847906307949696'), [M('luytensStar', "Luyten's Star", 'M3.5 V', mann('3139847906307949696', 264.127))],
+system('luytensStar', "Luyten's Star", g('3139847906307949696'), [M('luytensStar', "Luyten's Star", 'M3.5 V', mann('3139847906307949696', plx('3139847906307949696')))],
        planets=[P('luytensStar', "Luyten's Star c", 0.03647), P('luytensStar', "Luyten's Star b", 0.0911)])
-system('teegarden', "Teegarden's Star", g('35227046884571776'), [M('teegarden', "Teegarden's Star", 'M6 V', mann('35227046884571776', 260.988), 'So faint it was found only in 2003')],
+system('teegarden', "Teegarden's Star", g('35227046884571776'), [M('teegarden', "Teegarden's Star", 'M6 V', mann('35227046884571776', plx('35227046884571776')), 'So faint it was found only in 2003')],
        planets=[P('teegarden', "Teegarden's Star b", 0.0259), P('teegarden', "Teegarden's Star c", 0.0455), P('teegarden', "Teegarden's Star d", 0.0791)])
-system('kapteyn', "Kapteyn's Star", g('4810594479418041856'), [M('kapteyn', "Kapteyn's Star", 'M1 VI', mann('4810594479418041856', 254.199), "An old star of the galaxy's halo, passing through")],
+system('kapteyn', "Kapteyn's Star", g('4810594479418041856'), [M('kapteyn', "Kapteyn's Star", 'M1 VI', mann('4810594479418041856', plx('4810594479418041856')), "An old star of the galaxy's halo, passing through")],
        planets=[P('kapteyn', 'Kapteyn c', 0.311, 'candidate')])
-system('lacaille8760', 'Lacaille 8760', g('6583272171336048640'), [M('lacaille8760', 'Lacaille 8760', 'M1 V', mann('6583272171336048640', 251.912), 'The brightest red dwarf in our sky, just visible to the eye')])
+system('lacaille8760', 'Lacaille 8760', g('6583272171336048640'), [M('lacaille8760', 'Lacaille 8760', 'M1 V', mann('6583272171336048640', plx('6583272171336048640')), 'The brightest red dwarf in our sky, just visible to the eye')])
 system('scr1845', 'SCR 1845-6357', g('6439125097427143808'), [
-    M('scr1845A', 'SCR 1845-6357 A', 'M8.5 V', mann('6439125097427143808', 249.665)),
+    M('scr1845A', 'SCR 1845-6357 A', 'M8.5 V', mann('6439125097427143808', plx('6439125097427143808'))),
     M('scr1845B', 'SCR 1845-6357 B', 'T6', TUNDR),
 ], groups=[{'key': 'scr1845', 'name': 'SCR 1845-6357 A and B', 'members': ['scr1845A', 'scr1845B'], 'seenNear': 7, 'apartText': 'about 4.5 AU apart on the sky'}])
 # Hipparcos's one place for the pair stands for their centre of gravity: it may be off by
@@ -173,25 +197,25 @@ system('kruger60', 'Kruger 60', h('110893'), [
     M('kruger60A', 'Kruger 60 A', 'M3 V', typical(0.35, 0.05)),
     M('kruger60B', 'Kruger 60 B', 'M4 V', typical(0.25, 0.05)),
 ], pairs=[{'key': 'kruger60', 'name': 'Kruger 60 A and B', 'a': 'kruger60A', 'b': 'kruger60B', 'orbit': orbit(KRUGER60_ORBIT, 249.94), 'markPx': 3.5}])
-system('denis1048', 'DENIS J1048-3956', g('5393446658454453632'), [M('denis1048', 'DENIS J1048-3956', 'M8.5 V', mann('5393446658454453632', 247.216), 'Found only in 2000: among the smallest stars known')])
+system('denis1048', 'DENIS J1048-3956', g('5393446658454453632'), [M('denis1048', 'DENIS J1048-3956', 'M8.5 V', mann('5393446658454453632', plx('5393446658454453632')), 'Found only in 2000: among the smallest stars known')])
 system('ross614', 'Ross 614', h('30920'), [
     M('ross614A', 'Ross 614 A', 'M4.5 V', typical(0.2, 0.04)),
     M('ross614B', 'Ross 614 B', 'M5.5 V', typical(0.15, 0.03)),
 ], pairs=[{'key': 'ross614', 'name': 'Ross 614 A and B', 'a': 'ross614A', 'b': 'ross614B', 'orbit': orbit(ROSS614_ORBIT, 242.32), 'markPx': 3}])
-system('wolf1061', 'Wolf 1061', g('4330690742322011520'), [M('wolf1061', 'Wolf 1061', 'M3 V', mann('4330690742322011520', 232.139))],
+system('wolf1061', 'Wolf 1061', g('4330690742322011520'), [M('wolf1061', 'Wolf 1061', 'M3 V', mann('4330690742322011520', plx('4330690742322011520')))],
        planets=[P('wolf1061', 'Wolf 1061 b', 0.0375), P('wolf1061', 'Wolf 1061 c', 0.089), P('wolf1061', 'Wolf 1061 d', 0.47)])
 system('vanMaanen', "van Maanen's Star", g('2552928187080872832'), [M('vanMaanen', "van Maanen's Star", 'DZ7.5', WD, 'The nearest lone white dwarf')])
-system('gj1', 'Gliese 1', g('2306965202564744064'), [M('gj1', 'Gliese 1', 'M2 V', mann('2306965202564744064', 230.097))])
+system('gj1', 'Gliese 1', g('2306965202564744064'), [M('gj1', 'Gliese 1', 'M2 V', mann('2306965202564744064', plx('2306965202564744064')))])
 system('wolf424', 'Wolf 424', gaia_centre('3902874650601954816', '3902874650602495232', WOLF424_ORBIT, 227.041, 'centre of gravity from Gaia DR3 A and B; parallax Chevalier et al. 2023'), [
     M('wolf424A', 'Wolf 424 A', 'M5.5 V', typical(0.15, 0.03)),
     M('wolf424B', 'Wolf 424 B', 'M7 V', typical(0.12, 0.03)),
 ], pairs=[{'key': 'wolf424', 'name': 'Wolf 424 A and B', 'a': 'wolf424A', 'b': 'wolf424B', 'orbit': orbit(WOLF424_ORBIT, 227.041), 'markPx': 3}])
-system('tzAri', 'TZ Arietis', g('76868614540049408'), [M('tzAri', 'TZ Arietis', 'M4.5 V', mann('76868614540049408', 223.732))],
+system('tzAri', 'TZ Arietis', g('76868614540049408'), [M('tzAri', 'TZ Arietis', 'M4.5 V', mann('76868614540049408', plx('76868614540049408')))],
        planets=[P('tzAri', 'TZ Arietis c', 0.88)])
-system('gj687', 'Gliese 687', g('1637645127018395776'), [M('gj687', 'Gliese 687', 'M3 V', mann('1637645127018395776', 219.790))],
+system('gj687', 'Gliese 687', g('1637645127018395776'), [M('gj687', 'Gliese 687', 'M3 V', mann('1637645127018395776', plx('1637645127018395776')))],
        planets=[P('gj687', 'Gliese 687 b', 0.163), P('gj687', 'Gliese 687 c', 1.165)])
-system('lhs292', 'LHS 292', g('3757613049856225792'), [M('lhs292', 'LHS 292', 'M6.5 V', mann('3757613049856225792', 219.330))])
-system('gj674', 'Gliese 674', g('5951824121022278144'), [M('gj674', 'Gliese 674', 'M3 V', mann('5951824121022278144', 219.646))],
+system('lhs292', 'LHS 292', g('3757613049856225792'), [M('lhs292', 'LHS 292', 'M6.5 V', mann('3757613049856225792', plx('3757613049856225792')))])
+system('gj674', 'Gliese 674', g('5951824121022278144'), [M('gj674', 'Gliese 674', 'M3 V', mann('5951824121022278144', plx('5951824121022278144')))],
        planets=[P('gj674', 'Gliese 674 b', 0.039)])
 system('gj440', 'GJ 440', g('5332606522595645952'), [M('gj440', 'GJ 440', 'DQ6', WD, 'A white dwarf')])
 system('gj1245', 'GJ 1245', g('2079073928612821760'), [
@@ -199,10 +223,10 @@ system('gj1245', 'GJ 1245', g('2079073928612821760'), [
     M('gj1245C', 'GJ 1245 C', 'M7 V', typical(0.11, 0.03)),
     M('gj1245B', 'GJ 1245 B', 'M6 V', typical(0.13, 0.03)),
 ], groups=[{'key': 'gj1245', 'name': 'GJ 1245 A, B and C', 'members': ['gj1245A', 'gj1245C', 'gj1245B'], 'seenNear': 50, 'apartText': 'A and C close together; B about 30 AU off'}])
-system('gj876', 'Gliese 876', g('2603090003484152064'), [M('gj876', 'Gliese 876', 'M3.5 V', mann('2603090003484152064', 214.038), 'Four planets, two of them giants')],
+system('gj876', 'Gliese 876', g('2603090003484152064'), [M('gj876', 'Gliese 876', 'M3.5 V', mann('2603090003484152064', plx('2603090003484152064')), 'Four planets, two of them giants')],
        planets=[P('gj876', 'Gliese 876 d', 0.0208), P('gj876', 'Gliese 876 c', 0.1296), P('gj876', 'Gliese 876 b', 0.2083), P('gj876', 'Gliese 876 e', 0.3343)])
-system('lhs288', 'LHS 288', g('5254061535106490112'), [M('lhs288', 'LHS 288', 'M5.5 V', mann('5254061535106490112', 206.970))])
-system('gj1002', 'GJ 1002', g('2441630500517079808'), [M('gj1002', 'GJ 1002', 'M5.5 V', mann('2441630500517079808', 206.350))],
+system('lhs288', 'LHS 288', g('5254061535106490112'), [M('lhs288', 'LHS 288', 'M5.5 V', mann('5254061535106490112', plx('5254061535106490112')))])
+system('gj1002', 'GJ 1002', g('2441630500517079808'), [M('gj1002', 'GJ 1002', 'M5.5 V', mann('2441630500517079808', plx('2441630500517079808')))],
        planets=[P('gj1002', 'GJ 1002 b', 0.0457), P('gj1002', 'GJ 1002 c', 0.0738)])
 # Tundrs too faint for Gaia: Wikipedia's infoboxes, read 2026-11-18, with their sources.
 system('wise0855', 'WISE 0855-0714', lit(hms(8, 55, 10.83168), dms(-7, 14, 42.5256), -8123.7, 673.2, 439.0, 'SIMBAD position via Wikipedia; drift and parallax Kirkpatrick et al. 2021'),
@@ -253,7 +277,8 @@ header = '''/* Every other star system within 1,000,000 AU of the Sun (parallax 
  * Luhman 16 stay in js/centauri.js, where they began.
  *
  * Pure data, in NEIGHBOURS's form (js/centauri.js), nearest first. Sources:
- *   - Places, drifts and parallaxes: Gaia DR3 where it has the star; Hipparcos (van
+ *   - Places, drifts and parallaxes: Gaia DR4 where it measured the star cleanly (its
+ *     parallax corrected by DR4's tentative bias), else Gaia DR3; Hipparcos (van
  *     Leeuwen 2007) for the bright ones it lacks; and, for EZ Aquarii and four tundrs too
  *     faint for Gaia, the published values named beside each. Each place's source is noted
  *     beside it. A wide companion shares its primary's parallax; a close pair takes the

@@ -130,7 +130,7 @@ export const FIRST_RECORDS = {
     ross: ["Frank Ross's search for fast-moving stars (1925-39)", 'at Yerkes Observatory'],
     lhs: ["Luyten's Half-Second catalogue (1979)", 'of stars moving more than half a second of arc a year'],
     hip: ['The Hipparcos catalogue (ESA 1997)', "from ESA's Hipparcos satellite"],
-    gaia: ["Gaia's own catalogue (DR3)", "ESA's Gaia spacecraft"],
+    gaia: ["Gaia's own catalogue (2016 on)", "ESA's Gaia spacecraft"],
 };
 const ORDER = Object.keys(FIRST_RECORDS);
 

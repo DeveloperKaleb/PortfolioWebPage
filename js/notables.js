@@ -12,7 +12,8 @@
  * kind: 'star', 'neutronstar', 'blackhole', 'cluster' or 'nebula'; type: a spectral type
  * for stars ('NS', 'BH', 'CL', 'NEB' otherwise), which "Go to"'s symbol and filter read.
  */
-import { GAIA_BH1, gaiaBh1Pc, GAIA_BH1_ROWS, GAIA_BH1_SYSTEM, BLOCK_PC, NEIGHBORHOOD_PC, LY_PER_PARSEC } from './starview.js';
+import { BLOCK_PC, NEIGHBORHOOD_PC, LY_PER_PARSEC } from './starview.js';
+import { BLACK_HOLES } from './blackholes.js';
 
 export const NOTABLES = [
     {
@@ -119,9 +120,11 @@ export const NOTABLES = [
     },
     {
         /* Added 2026-11-19 at the owner's asking. In Gaia's 1% stars itself: its place and
-           parallax (2.2545 mas) are Gaia DR3's, as saved in tools/gaiastars/raw (epoch 2016). */
-        id: 'tabby', found: "its dips, by Planet Hunters volunteers in the Kepler telescope's data (Boyajian et al. 2016)", name: "Tabby's Star", kind: 'star', type: 'F3 V', ra: 301.5643214, dec: 44.4568407, pc: 443.6,
-        where: 'in Cygnus', source: "Gaia DR3's parallax (Gaia Collaboration, Vallenari et al. 2023)",
+           parallax are Gaia DR4's (source_id 2081900940499099136, epoch 2017.5), as saved in
+           tools/gaiastars/raw: 2.2317 mas less its tentative bias of -0.0519, so 2.2837 mas.
+           DR3 had 2.2545 mas, 443.6 pc. */
+        id: 'tabby', found: "its dips, by Planet Hunters volunteers in the Kepler telescope's data (Boyajian et al. 2016)", name: "Tabby's Star", kind: 'star', type: 'F3 V', ra: 301.5643153, dec: 44.4568365, pc: 437.9,
+        where: 'in Cygnus', source: "Gaia DR4's parallax, corrected by its tentative bias (Gaia Collaboration, Brown et al. 2026)",
         facts: [
             ['KIC 8462852: a star a little hotter than the Sun', 'that dims, now and then, by as much as a fifth'],
             ['Found by volunteers of Planet Hunters', 'in Kepler\'s data, and named for Tabetha Boyajian, who led the study (2016)'],
@@ -143,8 +146,46 @@ export const NOTABLES = [
 const lightYears = (pc) => Number((pc * LY_PER_PARSEC).toPrecision(3)).toLocaleString('en-US');
 const KIND_WORDS = { star: 'a star', neutronstar: 'a neutron star', blackhole: 'a black hole', cluster: 'a star cluster', nebula: 'a nebula' };
 
+/* The black holes (owner, 2026-12-11): every one Gaia DR4 confirmed (js/blackholes.js)
+   within the space Gaia's 1% stars fill on the map, which ends at the neighborhood's edge.
+   Their words come from DR4's table only: how far, how heavy, what circles it and how
+   often. Gaia BH21 is the nearest known since DR4 (2 December 2026), no longer Gaia BH1. */
+export const BLACK_HOLE_REACH_PC = NEIGHBORHOOD_PC;
+/* When each was first announced; the rest came with DR4. */
+const FOUND = {
+    gaiabh1: "in 2022, from the wobble Gaia measured in its star's path (El-Badry et al. 2023, MNRAS 518, 1057)",
+    gaiabh2: "in 2023, from the wobble Gaia measured in its star's path (El-Badry et al. 2023, MNRAS 521, 4323)",
+    gaiabh3: 'in 2024, in a first look at the data for Gaia DR4 (Gaia Collaboration, Panuzzo et al. 2024, A&A 686, L2)',
+};
+const DR4_FOUND = "in Gaia DR4, 2026, from its companion's orbit as Gaia measured it (Gaia Collaboration, Mazeh, Panuzzo et al. 2026)";
+const COMPANION_WORDS = { star: 'A star', 'white dwarf': 'A white dwarf', 'hot subdwarf': 'A hot subdwarf star' };
+const periodText = (days) => (days < 10 ? `${days.toFixed(1)} days` : days < 730 ? `${Math.round(days)} days` : `${(days / 365.25).toFixed(1)} years`);
+const sunsText = (m) => Number(m.toPrecision(2)).toString();
+export const BLACK_HOLE_NOTABLES = BLACK_HOLES.map((h, k) => ({ ...h, pc: 1000 / h.parallaxMas, nearest: k === 0 }))
+    .filter((h) => h.pc <= BLACK_HOLE_REACH_PC)
+    .map((h) => {
+        const companion = h.companion === 'star' ? 'a star' : `a ${h.companion}`;
+        return {
+            id: h.id, name: h.name, kind: 'blackhole', type: 'BH', ra: h.ra, dec: h.dec, pc: h.pc,
+            rungPc: h.pc <= BLOCK_PC ? BLOCK_PC : NEIGHBORHOOD_PC,
+            rows: [
+                [h.name, h.nearest ? 'a black hole, the nearest known' : 'a black hole'],
+                [`About ${lightYears(h.pc)} light years`, 'from the Sun'],
+                [`About ${sunsText(h.massSuns)} times the Sun's mass,`, 'and dark: it gives off no light of its own'],
+                [`${COMPANION_WORDS[h.companion]} of about ${sunsText(h.companionSuns)} Suns circles it,`, `once every ${periodText(h.periodDays)}`],
+                ['Found:', FOUND[h.id] ?? DR4_FOUND],
+                ['How far and how heavy:', "from Gaia DR4 (Gaia Collaboration, Mazeh, Panuzzo et al. 2026), its parallax corrected by DR4's tentative bias"],
+            ],
+            system: {
+                id: h.id, name: h.name, confirmedPlanets: 0, farText: `${lightYears(h.pc)} ly`,
+                typeText: `A black hole about ${sunsText(h.massSuns)} times the Sun's mass, and ${companion} circling it${h.nearest ? ': the nearest black hole known' : ''}`,
+                members: [{ key: `body:${h.id}`, name: h.name, type: 'BH' }],
+            },
+        };
+    });
+
 /* Every notable, ready for the map and "Go to": its distance, the place (rung) whose map
-   first holds it, its hover rows, and its row in "Go to". Gaia BH1 is one of them. */
+   first holds it, its hover rows, and its row in "Go to". The black holes are among them. */
 export const NOTABLE_LIST = [
     ...NOTABLES.map((n) => {
         const far = n.farWords ?? `About ${lightYears(n.pc)} light years`;
@@ -166,10 +207,7 @@ export const NOTABLE_LIST = [
             },
         };
     }),
-    {
-        id: 'gaiabh1', name: GAIA_BH1.name, kind: 'blackhole', type: 'BH', ra: GAIA_BH1.ra, dec: GAIA_BH1.dec, pc: gaiaBh1Pc(),
-        rungPc: NEIGHBORHOOD_PC, rows: GAIA_BH1_ROWS, system: GAIA_BH1_SYSTEM,
-    },
+    ...BLACK_HOLE_NOTABLES,
 ].sort((a, b) => a.pc - b.pc);
 
 /* A notable's own view in "Go to": about it, wide enough to hold the Sun too where it is

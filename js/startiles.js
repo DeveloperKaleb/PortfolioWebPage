@@ -3,7 +3,7 @@
  * reading them (the page, later) both use this.
  *
  * The frame is the map's: the Sun at the centre, ecliptic J2000 (js/centauri.js), in
- * parsecs. Positions are Gaia DR3's at its epoch, 2016.0; a star's drift since is far
+ * parsecs. Positions are Gaia's at its release's epoch (DR3 2016.0, DR4 2017.5); a star's drift since is far
  * below what a tile can hold.
  *
  * Tiles are an octree. The root is a cube about the Sun, ROOT_HALF parsecs each way; each
@@ -28,7 +28,7 @@
  * Beside each tile, r<path>.ids names its stars, in the same order (owner, 2026-11-19: the
  * selected star's neighbours named). Fetched only for the tiles about a star the map is
  * centred on, so a visitor who never picks one never loads them:
- *   - Each star's Gaia DR3 source_id: an unsigned 64-bit number, little-endian.
+ *   - Each star's Gaia source_id (DR3's or DR4's, as index.json's source says): an unsigned 64-bit number, little-endian.
  *   - Then a count, unsigned 32-bit, of stars that have a Hipparcos number, and for each
  *     its place in the tile and the number, both unsigned 32-bit.
  */
@@ -118,7 +118,7 @@ export function decodeTile(bytes, cube) {
     return { count, xyz, mag, colour };
 }
 
-/* stars: as encodeTile's, each with id (Gaia DR3 source_id, as a string) and hip (a
+/* stars: as encodeTile's, each with id (Gaia source_id, as a string) and hip (a
    Hipparcos number, or none). */
 export function encodeIds(stars) {
     const hips = [];

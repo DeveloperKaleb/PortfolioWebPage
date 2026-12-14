@@ -6,7 +6,8 @@ import {
     farDistanceText, farPlaneText, yearOf, SAG_A, towardSagA, LUHMAN_ORBIT,
     SYSTEMS as GO_SYSTEMS, GO_KINDS, kindOfMember, kindsOf, filterSystems, starKind, memberTypeText, systemTypeText,
 } from '../../js/centauri.js';
-import { GAIA_BH1_SYSTEM } from '../../js/starview.js';
+import { BLACK_HOLE_NOTABLES } from '../../js/notables.js';
+const HOLE_SYSTEMS = BLACK_HOLE_NOTABLES.map((h) => h.system);
 import { CENTAURI, UNSEEN_FROM_AU } from '../../js/light.js';
 import {
     initialView, zoomAt, panBy, toScreen, ringRadii, ringLabel, ringSpacing, glideView, journeyView, unseenHoles, MAP_ZOOM,
@@ -464,7 +465,7 @@ describe("Filtering Go to's list", () => {
     const named = (list) => list.map((x) => x.name);
     test('every member has a kind the filter knows', () => {
         const ids = new Set(GO_KINDS.map((k) => k.id));
-        for (const sys of [...GO_SYSTEMS, GAIA_BH1_SYSTEM]) for (const m of sys.members) expect(ids.has(kindOfMember(m.type))).toBe(true);
+        for (const sys of [...GO_SYSTEMS, ...HOLE_SYSTEMS]) for (const m of sys.members) expect(ids.has(kindOfMember(m.type))).toBe(true);
     });
 
     test('with nothing ticked, everything', () => {
@@ -496,9 +497,10 @@ describe("Filtering Go to's list", () => {
     });
 
     test('a black hole is a kind of its own, said in words, not a spectral type', () => {
-        expect(named(filterSystems([...GO_SYSTEMS, GAIA_BH1_SYSTEM], { kinds: new Set(['blackhole']) }))).toEqual(['Gaia BH1']);
+        expect(named(filterSystems([...GO_SYSTEMS, ...HOLE_SYSTEMS], { kinds: new Set(['blackhole']) }))).toContain('Gaia BH21');
+        expect(named(filterSystems(GO_SYSTEMS, { kinds: new Set(['blackhole']) }))).toEqual([]);
         expect(starKind('BH').shape).toBe('hole');
         expect(memberTypeText({ type: 'BH' })).toMatch(/^a black hole/);
-        expect(systemTypeText(GAIA_BH1_SYSTEM)).toMatch(/black hole/);
+        for (const sys of HOLE_SYSTEMS) expect(systemTypeText(sys)).toMatch(/black hole/);
     });
 });

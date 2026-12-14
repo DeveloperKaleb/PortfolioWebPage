@@ -5,7 +5,8 @@
  * Luhman 16 stay in js/centauri.js, where they began.
  *
  * Pure data, in NEIGHBOURS's form (js/centauri.js), nearest first. Sources:
- *   - Places, drifts and parallaxes: Gaia DR3 where it has the star; Hipparcos (van
+ *   - Places, drifts and parallaxes: Gaia DR4 where it measured the star cleanly (its
+ *     parallax corrected by DR4's tentative bias), else Gaia DR3; Hipparcos (van
  *     Leeuwen 2007) for the bright ones it lacks; and, for EZ Aquarii and four tundrs too
  *     faint for Gaia, the published values named beside each. Each place's source is noted
  *     beside it. A wide companion shares its primary's parallax; a close pair takes the
@@ -56,7 +57,7 @@ export const NEARSTARS = [
     {
         id: "wolf359",
         name: "Wolf 359",
-        sky: { ra: 164.103190308, dec: 7.002726941, epoch: 2016.0, pmRa: -3866.338275144, pmDec: -2699.214987679, parallax: 415.179415678 } /* Gaia DR3 3864972938605115520 */,
+        sky: { ra: 164.101567184, dec: 7.001602173, epoch: 2017.5, pmRa: -3866.269391136, pmDec: -2699.348977754, parallax: 415.177096692 } /* Gaia DR4 3864972938605115520, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "wolf359", name: "Wolf 359", type: "M6 V", markPx: 3, size: { suns: 0.136, plusMinus: 0.004, how: "brightness" }, blurb: "A small red dwarf that often flares" },
         ],
@@ -64,7 +65,7 @@ export const NEARSTARS = [
     {
         id: "lalande21185",
         name: "Lalande 21185",
-        sky: { ra: 165.830959676, dec: 35.948653033, epoch: 2016.0, pmRa: -580.057087214, pmDec: -4776.588719443, parallax: 392.752945439 } /* Gaia DR3 762815470562110464 */,
+        sky: { ra: 165.830661078, dec: 35.946662588, epoch: 2017.5, pmRa: -580.148966904, pmDec: -4777.167238998, parallax: 392.808454929 } /* Gaia DR4 762815470562110464, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "lalande21185", name: "Lalande 21185", type: "M2 V", markPx: 3.5, size: { suns: 0.411, plusMinus: 0.045, how: "brightness" }, blurb: "The brightest red dwarf in the northern sky, though too faint to see without a telescope" },
         ],
@@ -93,7 +94,7 @@ export const NEARSTARS = [
     {
         id: "ross154",
         name: "Ross 154",
-        sky: { ra: 282.458789018, dec: -23.837097449, epoch: 2016.0, pmRa: 639.367850336, pmDec: -193.957925071, parallax: 336.026601668 } /* Gaia DR3 4075141768785646848 */,
+        sky: { ra: 282.459080333, dec: -23.83717819, epoch: 2017.5, pmRa: 639.463167499, pmDec: -193.862350795, parallax: 336.076879408 } /* Gaia DR4 4075141768785646848, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "ross154", name: "Ross 154", type: "M3.5 Ve", markPx: 3, size: { suns: 0.211, plusMinus: 0.006, how: "brightness" } },
         ],
@@ -101,7 +102,7 @@ export const NEARSTARS = [
     {
         id: "ross248",
         name: "Ross 248",
-        sky: { ra: 355.480015258, dec: 44.170375701, epoch: 2016.0, pmRa: 112.527464934, pmDec: -1591.649761815, parallax: 316.481186782 } /* Gaia DR3 1926461164913660160 */,
+        sky: { ra: 355.4800807, dec: 44.169712568, epoch: 2017.5, pmRa: 112.599895357, pmDec: -1591.666093405, parallax: 316.568722206 } /* Gaia DR4 1926461164913660160, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "ross248", name: "Ross 248", type: "M5.0 V", markPx: 3, size: { suns: 0.178, plusMinus: 0.005, how: "brightness" }, blurb: "Coming toward us: in about 36,000 years it will be the nearest star to the Sun" },
         ],
@@ -109,7 +110,7 @@ export const NEARSTARS = [
     {
         id: "epsEri",
         name: "Epsilon Eridani",
-        sky: { ra: 53.228293415, dec: -9.458168216, epoch: 2016.0, pmRa: -974.75814525, pmDec: 20.87584009, parallax: 310.577292801 } /* Gaia DR3 5164707970261890560 */,
+        sky: { ra: 53.227881839, dec: -9.458159876, epoch: 2017.5, pmRa: -974.375029252, pmDec: 20.153663549, parallax: 311.040338587 } /* Gaia DR4 5164707970261890560, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "epsEri", name: "Epsilon Eridani", type: "K2 V", markPx: 4, size: { suns: 0.735 }, blurb: "A young orange dwarf, ringed by dust" },
         ],
@@ -118,7 +119,7 @@ export const NEARSTARS = [
     {
         id: "lacaille9352",
         name: "Lacaille 9352",
-        sky: { ra: 346.50391668, dec: -35.847164208, epoch: 2016.0, pmRa: 6765.995136251, pmDec: 1330.285274718, parallax: 304.1353692 } /* Gaia DR3 6553614253923452800 */,
+        sky: { ra: 346.507394554, dec: -35.846609788, epoch: 2017.5, pmRa: 6765.824950552, pmDec: 1330.600817611, parallax: 304.20639177 } /* Gaia DR4 6553614253923452800, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "lacaille9352", name: "Lacaille 9352", type: "M2 V", markPx: 3.5, size: { suns: 0.468, plusMinus: 0.02, how: "catalogue" } },
         ],
@@ -127,7 +128,7 @@ export const NEARSTARS = [
     {
         id: "ross128",
         name: "Ross 128",
-        sky: { ra: 176.93768799, dec: 0.79911997, epoch: 2016.0, pmRa: 607.299076681, pmDec: -1223.028354888, parallax: 296.305307914 } /* Gaia DR3 3796072592206250624 */,
+        sky: { ra: 176.937941088, dec: 0.7986103, epoch: 2017.5, pmRa: 607.353249527, pmDec: -1223.150392433, parallax: 296.284374225 } /* Gaia DR4 3796072592206250624, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "ross128", name: "Ross 128", type: "M4 V", markPx: 3, size: { suns: 0.21, plusMinus: 0.006, how: "brightness" }, blurb: "One of the quietest red dwarfs, seldom flaring" },
         ],
@@ -147,10 +148,10 @@ export const NEARSTARS = [
     {
         id: "61cyg",
         name: "61 Cygni",
-        sky: { ra: 316.748479294, dec: 38.763862446, epoch: 2016.0, pmRa: 4164.208692285, pmDec: 3249.613883849, parallax: 285.994948296 } /* Gaia DR3 1872046609345556480 */,
+        sky: { ra: 316.750704765, dec: 38.765216418, epoch: 2017.5, pmRa: 4164.753297509, pmDec: 3249.409530123, parallax: 286.033716014 } /* Gaia DR4 1872046609345556480, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "61cygA", name: "61 Cygni A", type: "K5 V", markPx: 4, size: { suns: 0.665 }, blurb: "The first star whose distance was measured, by Bessel in 1838" },
-            { id: "61cygB", name: "61 Cygni B", type: "K7 V", markPx: 4, size: { suns: 0.595 }, sky: { ra: 316.753662753, dec: 38.756072772, epoch: 2016.0, pmRa: 4105.976428209, pmDec: 3155.941639827, parallax: 285.994948296 } /* Gaia DR3 1872046574983497216 */ },
+            { id: "61cygB", name: "61 Cygni B", type: "K7 V", markPx: 4, size: { suns: 0.595 }, sky: { ra: 316.753662753, dec: 38.756072772, epoch: 2016.0, pmRa: 4105.976428209, pmDec: 3155.941639827, parallax: 286.033716014 } /* Gaia DR3 1872046574983497216 */ },
         ],
         centreName: "61 Cygni A",
     },
@@ -189,7 +190,7 @@ export const NEARSTARS = [
     {
         id: "dxCnc",
         name: "DX Cancri",
-        sky: { ra: 127.450092402, dec: 26.773285965, epoch: 2016.0, pmRa: -1113.693546785, pmDec: -612.191072829, parallax: 279.249639101 } /* Gaia DR3 703790044252850688 */,
+        sky: { ra: 127.449572699, dec: 26.773030747, epoch: 2017.5, pmRa: -1113.471827213, pmDec: -612.3613751, parallax: 279.221614608 } /* Gaia DR4 703790044252850688, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "dxCnc", name: "DX Cancri", type: "M6.5 V", markPx: 3, size: { suns: 0.124, plusMinus: 0.004, how: "brightness" } },
         ],
@@ -197,7 +198,7 @@ export const NEARSTARS = [
     {
         id: "epsInd",
         name: "Epsilon Indi",
-        sky: { ra: 330.87240788, dec: -56.797254661, epoch: 2016.0, pmRa: 3966.660538748, pmDec: -2536.191986804, parallax: 274.843141522 } /* Gaia DR3 6412595290592307840 */,
+        sky: { ra: 330.875426329, dec: -56.798311178, epoch: 2017.5, pmRa: 3967.056324402, pmDec: -2535.741959555, parallax: 274.719436707 } /* Gaia DR4 6412595290592307840, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "epsIndA", name: "Epsilon Indi A", type: "K5 V", markPx: 4, size: { suns: 0.713, plusMinus: 0.02, how: "catalogue" } },
             { id: "epsIndBa", name: "Epsilon Indi Ba", type: "T1", markPx: 3, size: { jupiters: 1.0, plusMinus: 0.15, how: "typical" } },
@@ -205,12 +206,12 @@ export const NEARSTARS = [
         ],
         centreName: "Epsilon Indi A",
         planets: [{ star: "epsIndA", name: "Epsilon Indi A b", a: 15.76, status: "confirmed" }],
-        groups: [{ key: "epsIndB", name: "Epsilon Indi Ba and Bb", members: ["epsIndBa", "epsIndBb"], sky: { ra: 331.076452597, dec: -56.793812067, epoch: 2016.0, pmRa: 3981.976662961, pmDec: -2466.831814766, parallax: 274.843141522 } /* Gaia DR3 6412596012146801152 */, seenNear: 3.5, apartText: "about 2.4 AU apart, round each other every 11 years" }],
+        groups: [{ key: "epsIndB", name: "Epsilon Indi Ba and Bb", members: ["epsIndBa", "epsIndBb"], sky: { ra: 331.076452597, dec: -56.793812067, epoch: 2016.0, pmRa: 3981.976662961, pmDec: -2466.831814766, parallax: 274.719436707 } /* Gaia DR3 6412596012146801152 */, seenNear: 3.5, apartText: "about 2.4 AU apart, round each other every 11 years" }],
     },
     {
         id: "tauCet",
         name: "Tau Ceti",
-        sky: { ra: 26.009055057, dec: -15.933680201, epoch: 2016.0, pmRa: -1721.727794472, pmDec: 854.963157059, parallax: 273.809745119 } /* Gaia DR3 2452378776434477184 */,
+        sky: { ra: 26.008308864, dec: -15.933324, epoch: 2017.5, pmRa: -1721.806008319, pmDec: 854.825183303, parallax: 273.947964045 } /* Gaia DR4 2452378776434477184, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "tauCet", name: "Tau Ceti", type: "G8 V", markPx: 4, size: { suns: 0.793 }, blurb: "The nearest single star like the Sun" },
         ],
@@ -219,7 +220,7 @@ export const NEARSTARS = [
     {
         id: "gj1061",
         name: "GJ 1061",
-        sky: { ra: 54.003393877, dec: -44.514362316, epoch: 2016.0, pmRa: 745.654340004, pmDec: -373.323280914, parallax: 272.161540832 } /* Gaia DR3 4848140361962951552 */,
+        sky: { ra: 54.003829471, dec: -44.5145179, epoch: 2017.5, pmRa: 745.577344052, pmDec: -373.354479252, parallax: 272.144976288 } /* Gaia DR4 4848140361962951552, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "gj1061", name: "GJ 1061", type: "M5.5 V", markPx: 3, size: { suns: 0.156, plusMinus: 0.005, how: "brightness" } },
         ],
@@ -228,7 +229,7 @@ export const NEARSTARS = [
     {
         id: "yzCet",
         name: "YZ Ceti",
-        sky: { ra: 18.133254254, dec: -16.996154872, epoch: 2016.0, pmRa: 1205.074450318, pmDec: 637.546633968, parallax: 269.05730465 } /* Gaia DR3 2358524597030794112 */,
+        sky: { ra: 18.133779247, dec: -16.995889225, epoch: 2017.5, pmRa: 1204.890310105, pmDec: 637.469982698, parallax: 268.979355751 } /* Gaia DR4 2358524597030794112, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "yzCet", name: "YZ Ceti", type: "M4.0 Ve", markPx: 3, size: { suns: 0.169, plusMinus: 0.005, how: "brightness" } },
         ],
@@ -237,7 +238,7 @@ export const NEARSTARS = [
     {
         id: "luytensStar",
         name: "Luyten's Star",
-        sky: { ra: 111.854628443, dec: 5.209382702, epoch: 2016.0, pmRa: 571.232346729, pmDec: -3691.486565379, parallax: 264.126897755 } /* Gaia DR3 3139847906307949696 */,
+        sky: { ra: 111.854867425, dec: 5.207844531, epoch: 2017.5, pmRa: 571.183905899, pmDec: -3691.456713195, parallax: 264.175170802 } /* Gaia DR4 3139847906307949696, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "luytensStar", name: "Luyten's Star", type: "M3.5 V", markPx: 3, size: { suns: 0.315, plusMinus: 0.009, how: "brightness" } },
         ],
@@ -246,7 +247,7 @@ export const NEARSTARS = [
     {
         id: "teegarden",
         name: "Teegarden's Star",
-        sky: { ra: 43.269642477, dec: 16.864373819, epoch: 2016.0, pmRa: 3429.082826808, pmDec: -3805.541122737, parallax: 260.98844068 } /* Gaia DR3 35227046884571776 */,
+        sky: { ra: 43.271135441, dec: 16.862788276, epoch: 2017.5, pmRa: 3428.790652153, pmDec: -3805.320178936, parallax: 260.752608977 } /* Gaia DR4 35226776302030976, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "teegarden", name: "Teegarden's Star", type: "M6 V", markPx: 3, size: { suns: 0.119, plusMinus: 0.004, how: "brightness" }, blurb: "So faint it was found only in 2003" },
         ],
@@ -255,7 +256,7 @@ export const NEARSTARS = [
     {
         id: "kapteyn",
         name: "Kapteyn's Star",
-        sky: { ra: 77.95993735, dec: -45.043812699, epoch: 2016.0, pmRa: 6491.223339062, pmDec: -5708.614150045, parallax: 254.198593264 } /* Gaia DR3 4810594479418041856 */,
+        sky: { ra: 77.963764992, dec: -45.046191041, epoch: 2017.5, pmRa: 6490.248750439, pmDec: -5707.247340137, parallax: 254.166900861 } /* Gaia DR4 4810594479418041856, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "kapteyn", name: "Kapteyn's Star", type: "M1 VI", markPx: 3.5, size: { suns: 0.302, plusMinus: 0.009, how: "brightness" }, blurb: "An old star of the galaxy's halo, passing through" },
         ],
@@ -264,7 +265,7 @@ export const NEARSTARS = [
     {
         id: "lacaille8760",
         name: "Lacaille 8760",
-        sky: { ra: 319.295018138, dec: -38.872456401, epoch: 2016.0, pmRa: -3258.966218702, pmDec: -1145.862396912, parallax: 251.912422211 } /* Gaia DR3 6583272171336048640 */,
+        sky: { ra: 319.293273976, dec: -38.87293372, epoch: 2017.5, pmRa: -3258.907347909, pmDec: -1145.666947999, parallax: 251.940549563 } /* Gaia DR4 6583272171336048640, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "lacaille8760", name: "Lacaille 8760", type: "M1 V", markPx: 3.5, size: { suns: 0.592, plusMinus: 0.045, how: "brightness" }, blurb: "The brightest red dwarf in our sky, just visible to the eye" },
         ],
@@ -292,7 +293,7 @@ export const NEARSTARS = [
     {
         id: "denis1048",
         name: "DENIS J1048-3956",
-        sky: { ra: 162.053887717, dec: -39.939625947, epoch: 2016.0, pmRa: -1179.311133843, pmDec: -988.12149596, parallax: 247.215586922 } /* Gaia DR3 5393446658454453632 */,
+        sky: { ra: 162.05324678, dec: -39.94003768, epoch: 2017.5, pmRa: -1179.40155784, pmDec: -988.219268608, parallax: 247.211125683 } /* Gaia DR4 5393446658454453632, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "denis1048", name: "DENIS J1048-3956", type: "M8.5 V", markPx: 3, size: { suns: 0.115, plusMinus: 0.017, how: "brightness" }, blurb: "Found only in 2000: among the smallest stars known" },
         ],
@@ -318,7 +319,7 @@ export const NEARSTARS = [
     {
         id: "wolf1061",
         name: "Wolf 1061",
-        sky: { ra: 247.574814162, dec: -12.667851081, epoch: 2016.0, pmRa: -94.209594994, pmDec: -1183.917157588, parallax: 232.13898084 } /* Gaia DR3 4330690742322011520 */,
+        sky: { ra: 247.574773954, dec: -12.668344333, epoch: 2017.5, pmRa: -94.122447406, pmDec: -1183.85120967, parallax: 232.193049536 } /* Gaia DR4 4330690742322011520, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "wolf1061", name: "Wolf 1061", type: "M3 V", markPx: 3, size: { suns: 0.322, plusMinus: 0.01, how: "brightness" } },
         ],
@@ -327,7 +328,7 @@ export const NEARSTARS = [
     {
         id: "vanMaanen",
         name: "van Maanen's Star",
-        sky: { ra: 12.29674025, dec: 5.376556608, epoch: 2016.0, pmRa: 1231.399465379, pmDec: -2711.882504485, parallax: 231.779999532 } /* Gaia DR3 2552928187080872832 */,
+        sky: { ra: 12.297255672, dec: 5.375426388, epoch: 2017.5, pmRa: 1231.335947651, pmDec: -2711.802751015, parallax: 231.813511352 } /* Gaia DR4 2552928187080872832, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "vanMaanen", name: "van Maanen's Star", type: "DZ7.5", markPx: 2.5, size: { suns: 0.011, plusMinus: 0.002, how: "typical" }, blurb: "The nearest lone white dwarf" },
         ],
@@ -335,7 +336,7 @@ export const NEARSTARS = [
     {
         id: "gj1",
         name: "Gliese 1",
-        sky: { ra: 1.383284152, dec: -37.367744028, epoch: 2016.0, pmRa: 5633.438087895, pmDec: -2334.721272652, parallax: 230.097034029 } /* Gaia DR3 2306965202564744064 */,
+        sky: { ra: 1.386237571, dec: -37.368716691, epoch: 2017.5, pmRa: 5633.386496329, pmDec: -2334.399378042, parallax: 230.145560262 } /* Gaia DR4 2306965202564744064, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "gj1", name: "Gliese 1", type: "M2 V", markPx: 3.5, size: { suns: 0.396, plusMinus: 0.012, how: "brightness" } },
         ],
@@ -353,7 +354,7 @@ export const NEARSTARS = [
     {
         id: "tzAri",
         name: "TZ Arietis",
-        sky: { ra: 30.058987048, dec: 13.044071201, epoch: 2016.0, pmRa: 1096.458485897, pmDec: -1771.526145379, parallax: 223.73208721 } /* Gaia DR3 76868614540049408 */,
+        sky: { ra: 30.059455976, dec: 13.043333016, epoch: 2017.5, pmRa: 1096.317229902, pmDec: -1771.728082599, parallax: 223.688737859 } /* Gaia DR4 76868614540049408, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "tzAri", name: "TZ Arietis", type: "M4.5 V", markPx: 3, size: { suns: 0.18, plusMinus: 0.005, how: "brightness" } },
         ],
@@ -362,7 +363,7 @@ export const NEARSTARS = [
     {
         id: "gj687",
         name: "Gliese 687",
-        sky: { ra: 264.104052573, dec: 68.333497638, epoch: 2016.0, pmRa: -320.67472433, pmDec: -1269.893286659, parallax: 219.78977212 } /* Gaia DR3 1637645127018395776 */,
+        sky: { ra: 264.103690414, dec: 68.33296854, epoch: 2017.5, pmRa: -320.825075851, pmDec: -1269.966955571, parallax: 219.834619569 } /* Gaia DR4 1637645127018395776, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "gj687", name: "Gliese 687", type: "M3 V", markPx: 3, size: { suns: 0.407, plusMinus: 0.012, how: "brightness" } },
         ],
@@ -371,7 +372,7 @@ export const NEARSTARS = [
     {
         id: "gj674",
         name: "Gliese 674",
-        sky: { ra: 262.170163922, dec: -46.899104899, epoch: 2016.0, pmRa: 572.56846182, pmDec: -880.582618762, parallax: 219.646251388 } /* Gaia DR3 5951824121022278144 */,
+        sky: { ra: 262.170513131, dec: -46.899471738, epoch: 2017.5, pmRa: 572.628222104, pmDec: -880.47304642, parallax: 219.642711264 } /* Gaia DR4 5951824121022278144, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "gj674", name: "Gliese 674", type: "M3 V", markPx: 3, size: { suns: 0.365, plusMinus: 0.011, how: "brightness" } },
         ],
@@ -380,7 +381,7 @@ export const NEARSTARS = [
     {
         id: "lhs292",
         name: "LHS 292",
-        sky: { ra: 162.055183999, dec: -11.34280332, epoch: 2016.0, pmRa: 579.018668285, pmDec: -1530.076483588, parallax: 219.330212631 } /* Gaia DR3 3757613049856225792 */,
+        sky: { ra: 162.055430067, dec: -11.343440988, epoch: 2017.5, pmRa: 578.930329166, pmDec: -1530.170935089, parallax: 219.368034978 } /* Gaia DR4 3757613049856225792, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "lhs292", name: "LHS 292", type: "M6.5 V", markPx: 3, size: { suns: 0.12, plusMinus: 0.004, how: "brightness" } },
         ],
@@ -396,7 +397,7 @@ export const NEARSTARS = [
     {
         id: "gj440",
         name: "GJ 440",
-        sky: { ra: 176.456646617, dec: -64.843052846, epoch: 2016.0, pmRa: 2661.639591834, pmDec: -344.932507623, parallax: 215.675273448 } /* Gaia DR3 5332606522595645952 */,
+        sky: { ra: 176.459255495, dec: -64.843196635, epoch: 2017.5, pmRa: 2661.598911947, pmDec: -344.895699017, parallax: 215.724010891 } /* Gaia DR4 5332606522595645952, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "gj440", name: "GJ 440", type: "DQ6", markPx: 2.5, size: { suns: 0.011, plusMinus: 0.002, how: "typical" }, blurb: "A white dwarf" },
         ],
@@ -415,7 +416,7 @@ export const NEARSTARS = [
     {
         id: "gj876",
         name: "Gliese 876",
-        sky: { ra: 343.324111002, dec: -14.266689394, epoch: 2016.0, pmRa: 957.714731289, pmDec: -673.601236481, parallax: 214.037988874 } /* Gaia DR3 2603090003484152064 */,
+        sky: { ra: 343.324522807, dec: -14.266970022, epoch: 2017.5, pmRa: 957.925493772, pmDec: -673.578117267, parallax: 213.979695476 } /* Gaia DR4 2603090003484152064, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "gj876", name: "Gliese 876", type: "M3.5 V", markPx: 3, size: { suns: 0.352, plusMinus: 0.011, how: "brightness" }, blurb: "Four planets, two of them giants" },
         ],
@@ -432,7 +433,7 @@ export const NEARSTARS = [
     {
         id: "lhs288",
         name: "LHS 288",
-        sky: { ra: 161.085275513, dec: -61.202638305, epoch: 2016.0, pmRa: -346.207616048, pmDec: 1611.099960078, parallax: 206.969775075 } /* Gaia DR3 5254061535106490112 */,
+        sky: { ra: 161.084976191, dec: -61.201967198, epoch: 2017.5, pmRa: -346.025226244, pmDec: 1610.675355032, parallax: 206.836171993 } /* Gaia DR4 5254061535106490112, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "lhs288", name: "LHS 288", type: "M5.5 V", markPx: 3, size: { suns: 0.131, plusMinus: 0.004, how: "brightness" } },
         ],
@@ -440,7 +441,7 @@ export const NEARSTARS = [
     {
         id: "gj1002",
         name: "GJ 1002",
-        sky: { ra: 1.676350426, dec: -7.546475325, epoch: 2016.0, pmRa: -811.565956256, pmDec: -1893.250846655, parallax: 206.350039206 } /* Gaia DR3 2441630500517079808 */,
+        sky: { ra: 1.676009301, dec: -7.547264081, epoch: 2017.5, pmRa: -811.664650256, pmDec: -1893.18081844, parallax: 206.333206075 } /* Gaia DR4 2441630500517079808, parallax corrected by DR4's tentative bias */,
         members: [
             { id: "gj1002", name: "GJ 1002", type: "M5.5 V", markPx: 3, size: { suns: 0.144, plusMinus: 0.004, how: "brightness" } },
         ],

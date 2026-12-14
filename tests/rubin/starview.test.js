@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     treeOf, nodeOnScreen, tilesToDraw, tintOf, lookOf, STREET_PC, BLOCK_PC, nearestStar, starRows, lightText, colourText, kindText, lightYearsText,
-    GAIA_BH1_ROWS, gaiaBh1Pc, holdsNotable, NEIGHBORHOOD_PC, magLimitOf, frontierOf, frontierLimit, glowOf, nearness, NEAR_PX, PICK_PX, focusReachPc, focusGlow, streetFades, FADE_STREET_BEYOND_PC, LY_PER_PARSEC, nodesNear, streetAbout, designation, hasOwnStreet, markPxOf, OWN_STREET_PC, OWN_STREET_MAX,
+    holdsNotable, NEIGHBORHOOD_PC, magLimitOf, frontierOf, frontierLimit, glowOf, nearness, NEAR_PX, PICK_PX, focusReachPc, focusGlow, streetFades, FADE_STREET_BEYOND_PC, LY_PER_PARSEC, nodesNear, streetAbout, designation, releaseOf, hasOwnStreet, markPxOf, OWN_STREET_PC, OWN_STREET_MAX,
 } from '../../js/starview.js';
 import { buildTree, makeIndex, magByte, colourByte, NO_COLOUR, rootCube, encodeIds, decodeIds, encodeTile, decodeTile, cubeOf } from '../../js/startiles.js';
 import { initialView, projector, zoomAt, FLAT } from '../../js/rubinview.js';
@@ -137,22 +137,16 @@ describe('a star in words', () => {
     });
 });
 
-describe('Gaia BH1', () => {
-    it('is about 1,560 light years away, as published', () => {
-        expect(gaiaBh1Pc()).toBeCloseTo(477, 0);
-        expect(lightYearsText(gaiaBh1Pc())).toBe('1,560 light years');
-        expect(GAIA_BH1_ROWS[1][0]).toBe('About 1,560 light years');
-    });
-});
-
 describe('the faintest stars a view shows', () => {
     it('are fainter the closer the view, and stop falling past where Gaia reaches', () => {
         const at = (pc) => magLimitOf(pc);
         expect(at(30)).toBeGreaterThan(at(100));
         expect(at(100)).toBeGreaterThan(at(250));
-        /* The Sun (4.67) is still shown 250 pc out, and nearly so at a thousand. */
+        /* The Sun (4.67) is still shown 250 pc out, and nearly so at a thousand. Past
+           COMPLETE_TO_PC (1,200 pc, Gaia DR4) the cut stays put. */
         expect(at(250)).toBeGreaterThan(4.67);
-        expect(at(1000)).toBeCloseTo(at(4000), 6);
+        expect(at(1200)).toBeCloseTo(at(4000), 6);
+        expect(at(1000)).toBeGreaterThan(at(1200));
         expect(at(1000)).toBeGreaterThan(3.5);
     });
 });
@@ -208,10 +202,10 @@ describe('stars near the pointer', () => {
 });
 
 describe('notable objects, only inside the map drawn', () => {
-    it('marks Gaia BH1 in the neighborhood, not the block or the street', () => {
-        expect(holdsNotable(NEIGHBORHOOD_PC, gaiaBh1Pc())).toBe(true);
-        expect(holdsNotable(BLOCK_PC, gaiaBh1Pc())).toBe(false);
-        expect(holdsNotable(0, gaiaBh1Pc())).toBe(false);
+    it('marks Gaia BH1 (473 pc in DR4) in the neighborhood, not the block or the street', () => {
+        expect(holdsNotable(NEIGHBORHOOD_PC, 473)).toBe(true);
+        expect(holdsNotable(BLOCK_PC, 473)).toBe(false);
+        expect(holdsNotable(0, 473)).toBe(false);
     });
 });
 
@@ -280,7 +274,10 @@ describe("the selected star's own street", () => {
 
     it('names a star by its Hipparcos number where it has one, else by Gaia', () => {
         expect(designation('222', 54321)).toBe('HIP 54321');
-        expect(designation('4373465352415301632', null)).toBe('Gaia DR3 4373465352415301632');
+        expect(designation('4373465352415301632', null)).toBe('Gaia DR4 4373465352415301632');
+        expect(designation('4373465352415301632', null, 'DR3')).toBe('Gaia DR3 4373465352415301632');
+        expect(releaseOf({ source: 'Gaia DR3, parallax error under 1%, within 100000 pc' })).toBe('DR3');
+        expect(releaseOf({ source: 'Gaia DR4 (epoch J2017.5), parallax less its tentative bias over 100 times its error, within 100000 pc' })).toBe('DR4');
         expect(designation(null, null)).toBe(null);
     });
 

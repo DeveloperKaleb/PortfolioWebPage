@@ -24,16 +24,18 @@ const magByteOf = (absMag) => Math.floor((absMag - MAG_MIN) / MAG_STEP + 1e-9);
 /* Where the tiles live (step 3, 2026-11-19): the gaia-stars repository, published with
    GitHub Pages beside the site, so on the same origin like rubin-data (DATA_ROOT,
    js/rubinview.js). Each selection is a folder of its own. */
-export const STARS_ROOT = '/gaia-stars/dr3-1pct';
+export const STARS_ROOT = '/gaia-stars/dr4-1pct';
 export const STARS_REPO = 'https://github.com/DeveloperKaleb/gaia-stars';
 
 export const STREET_AU = 1000000;
 export const STREET_PC = STREET_AU / AU_PER_PARSEC;
 /* The Galactic block, as far as the preview reaches: the Local Bubble's scale. */
 export const BLOCK_PC = 250;
-/* The Galactic neighborhood, the next rung of the address ladder: far enough to hold
-   Gaia BH1. */
-export const NEIGHBORHOOD_PC = 1000;
+/* The Galactic neighborhood, the next rung of the address ladder. First 1,000 parsecs,
+   far enough to hold Gaia BH1; stretched to 2,000 with Gaia DR4 (owner, 2026-12-14: a
+   neighborhood is the city's subunit about us, so it reaches as far as Gaia's 1% stars,
+   which stop just past 2,000 parsecs). */
+export const NEIGHBORHOOD_PC = 2000;
 export const DESCEND_PX = 48;
 export const STAR_BUDGET = 400000;
 /* Pointing (owner, 2026-11-19): stars within NEAR_PX of the pointer brighten and grow, the
@@ -43,7 +45,7 @@ export const NEAR_PX = 48;
 /* The star in focus (owner, 2026-11-19): Gaia's stars are brighter the nearer they are to
    whatever the map is centred on (a star picked, a notable object, a place from "Go to";
    the Sun otherwise), falling to the background brightness, the glow, further off. The
-   reach is a sixth of the place's edge: about 140 light years in the block, 540 in the
+   reach is a sixth of the place's edge: about 140 light years in the block, 1,090 in the
    neighborhood. focusGlow is 1 at the star in focus, a half at the reach, and the shader's
    sum; here to be tested. */
 export const focusReachPc = (outerPc) => outerPc / 6;
@@ -67,15 +69,18 @@ export function nearness(px) {
    stars are not spread evenly: near the Sun it caught even dim red dwarfs, far off only
    bright stars, so drawn all together they pile up in a bright ball about the Sun that is
    only how Gaia measures. Cut at this, each part of the picture shows the same kinds of
-   star. Gaia DR3's parallax error, roughly: 0.015 mas to G 13, then growing 1.58 times a
-   magnitude (0.04 at G 15, 0.1 at 17; Lindegren et al. 2021). A 1% distance at d parsecs
-   needs an error under 10/d mas, which none has much past 650 parsecs; so past
-   COMPLETE_TO_PC the cut stays where it is there, and the stars thin out as Gaia's do. */
-export const COMPLETE_TO_PC = 600;
+   star. Gaia DR4's parallax error, roughly: PARALLAX_FLOOR_MAS to G 13, then growing
+   1.58 times a magnitude, as DR3's did from twice that floor (Lindegren et al. 2021).
+   Measured on the DR4 1% stars (2026-12-14): median 0.0088 mas at G 13, 0.0186 at 15,
+   0.049 at 17. A 1% distance at d parsecs needs an error under 10/d mas, which none has
+   much past 1,300 parsecs; so past COMPLETE_TO_PC the cut stays where it is there, and
+   the stars thin out as Gaia's do. (DR3: a floor of 0.015 mas, complete to 600 pc.) */
+export const PARALLAX_FLOOR_MAS = 0.0075;
+export const COMPLETE_TO_PC = 1200;
 export function magLimitOf(outerPc) {
     const d = Math.min(outerPc, COMPLETE_TO_PC);
     if (d <= 10) return 99;
-    const g = 13 + 5 * Math.log10(Math.max(1, 10 / d / 0.015));
+    const g = 13 + 5 * Math.log10(Math.max(1, 10 / d / PARALLAX_FLOOR_MAS));
     return g - 5 * Math.log10(d / 10);
 }
 
@@ -270,8 +275,10 @@ export function streetAbout(tiles, [px, py, pz], { radiusPc = OWN_STREET_PC, max
 }
 
 /* A star's name from its ID file: its Hipparcos number where it has one, the plainer name;
-   else Gaia's own. */
-export const designation = (id, hip) => (hip ? `HIP ${hip}` : id ? `Gaia DR3 ${id}` : null);
+   else Gaia's own, in the release the tiles came from (releaseOf). */
+export const designation = (id, hip, release = 'DR4') => (hip ? `HIP ${hip}` : id ? `Gaia ${release} ${id}` : null);
+/* Which Gaia release a set of tiles holds, from its index.json's source. */
+export const releaseOf = (index) => (/Gaia DR3/.test(index?.source ?? '') ? 'DR3' : 'DR4');
 
 /* How big a named star's mark is, in pixels, as our street's are (3 to 4.5): the brighter
    the larger, the Sun's brightness at 3.5. */
@@ -323,44 +330,8 @@ export function starRows({ x, y, z }, magByte, colourByte) {
     ].filter(Boolean);
 }
 
-/* ---- Gaia BH1 -----------------------------------------------------------------------------
- *
- * The nearest black hole known (owner, 2026-11-19: "Where is Gaia BH1?" is the test this
- * tab should pass). El-Badry et al. 2023, MNRAS 518, 1057: a black hole of about 9.6 Suns
- * with a Sun-like star circling it every 185.6 days, found from the wobble Gaia measured in
- * that star's path. Its sky place and parallax are the star's, Gaia DR3 4373465352415301632.
- */
-export const GAIA_BH1 = {
-    id: 'gaiabh1',
-    name: 'Gaia BH1',
-    ra: 262.17120816,
-    dec: -0.58109202,
-    parallaxMas: 2.0955,
-};
-export const gaiaBh1Pc = () => 1000 / GAIA_BH1.parallaxMas;
-/* Gaia BH1 as "Go to" lists it, beside the systems (SYSTEMS, js/centauri.js). */
-export const GAIA_BH1_SYSTEM = {
-    id: 'gaiabh1',
-    name: 'Gaia BH1',
-    farText: '1,560 ly',
-    confirmedPlanets: 0,
-    typeText: 'A black hole about 9.6 times the Sun\'s mass, and a star like the Sun circling it',
-    members: [
-        { key: 'body:gaiabh1', name: 'Gaia BH1', type: 'BH' },
-        { key: 'body:gaiabh1', name: "Gaia BH1's star", type: 'G V' },
-    ],
-};
 /* Whether a place's galactic map holds a notable object, pc from the Sun (owner,
-   2026-11-19): a notable object like Gaia BH1 is marked before the pointer comes near, but
-   only once the map drawn about the reader reaches it - Gaia BH1 in the neighborhood, not
-   the block. reachPc: how far the place's stars reach, 0 at the street and nearer. */
+   2026-11-19): a notable object like a black hole is marked before the pointer comes near,
+   but only once the map drawn about the reader reaches it - Gaia BH1 in the neighborhood,
+   not the block. reachPc: how far the place's stars reach, 0 at the street and nearer. */
 export const holdsNotable = (reachPc, pc) => reachPc > 0 && pc <= reachPc;
-/* Its own view: 100 parsecs about it, the neighborhood's stars round it. */
-export const GAIA_BH1_VIEW_PC = 100;
-export const GAIA_BH1_ROWS = [
-    ['Gaia BH1', 'the nearest black hole known'],
-    [`About ${lightYearsText(gaiaBh1Pc())}`, 'from the Sun, in the constellation Ophiuchus'],
-    ["About 9.6 times the Sun's mass,", 'and dark: it gives off no light of its own'],
-    ['A star like the Sun circles it', 'every 186 days, about as far out as Mars is from the Sun'],
-    ['Found in 2022', "from the wobble Gaia measured in that star's path"],
-];

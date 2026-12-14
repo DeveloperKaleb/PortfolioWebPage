@@ -3,6 +3,10 @@
  * their Hipparcos or Gaia number. Run after build.mjs; makes no request.
  *
  *   node tools/gaiastars/names.mjs --max-pc 100000
+ *   node tools/gaiastars/names.mjs --dr4 --max-pc 100000
+ *
+ * --dr4 names the tiles in out/dr4-<max-pc>pc/: the identifiers below are keyed by DR3
+ * source_id, so each DR4 star is looked up by its DR3 match (raw/gaia-dr4-dr3ids.csv.gz).
  *
  * Reads what was saved by hand in raw/names/ (2026-11-19, NOTES.md):
  *   hip-hd.tsv               VizieR I/239/hip_main, HIP and HD (Harvard mirror)
@@ -11,7 +15,9 @@
  *   simbad-durchmusterung.csv SIMBAD: BD, CD and CPD names of Gaia DR3 stars nearer than 1 kpc
  * and r<path>.first.json, { k: code }, the oldest catalogue each star is in (firstRecord).
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { createReadStream, readFileSync, writeFileSync } from 'node:fs';
+import { createInterface } from 'node:readline';
+import { createGunzip } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeIds, idsName } from '../../js/startiles.js';
@@ -19,7 +25,8 @@ import { bestName, namesName, firstRecord, firstName } from '../../js/starnames.
 
 const here = dirname(fileURLToPath(import.meta.url));
 const arg = (name, fallback) => { const k = process.argv.indexOf(`--${name}`); return k < 0 ? fallback : process.argv[k + 1]; };
-const out = join(here, 'out', `${Number(arg('max-pc', 100000))}pc`);
+const dr4 = process.argv.includes('--dr4');
+const out = join(here, 'out', `${dr4 ? 'dr4-' : ''}${Number(arg('max-pc', 100000))}pc`);
 const raw = join(here, 'raw', 'names');
 
 const hd = new Map();
@@ -37,6 +44,18 @@ for (const file of ['simbad-proper-bayer.csv', 'simbad-nearby.csv', 'simbad-durc
     }
 }
 
+/* DR4: the DR3 number of each DR4 star that has identifiers (only those: the whole match is
+   twelve million pairs). */
+const dr3Of = new Map();
+if (dr4) {
+    let first = true;
+    for await (const line of createInterface({ input: createReadStream(join(here, 'raw', 'gaia-dr4-dr3ids.csv.gz')).pipe(createGunzip()), crlfDelay: Infinity })) {
+        if (first || !line) { first = false; continue; }
+        const [id4, id3] = line.split(',');
+        if (idents.has(id3)) dr3Of.set(id4, id3);
+    }
+    console.log(`${dr3Of.size.toLocaleString('en-US')} of ${idents.size.toLocaleString('en-US')} DR3 stars with identifiers matched in DR4`);
+}
 const index = JSON.parse(readFileSync(join(out, 'index.json'), 'utf8'));
 let named = 0, files = 0, bytes = 0;
 const byRank = new Map();
@@ -46,7 +65,7 @@ for (const [path, count] of index.nodes) {
     const names = {};
     const first = {};
     for (let k = 0; k < count; k++) {
-        const list = [...(idents.get(ids.id(k)) ?? [])];
+        const list = [...(idents.get(dr4 ? dr3Of.get(ids.id(k)) : ids.id(k)) ?? [])];
         const hip = ids.hip(k);
         if (hip && hd.has(String(hip))) list.push(`HD ${hd.get(String(hip))}`);
         const name = bestName(list);

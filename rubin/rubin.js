@@ -35,7 +35,7 @@ import { paintSky, skyBasis } from '../js/milkyway.js';
 import { decodeTile, tileName, magOf, idsName, decodeIds } from '../js/startiles.js';
 import { namesName, firstName, FIRST_RECORDS } from '../js/starnames.js';
 import {
-    treeOf, tilesToDraw, frontierOf, frontierLimit, glowOf, NEAR_PX, lightYearsText, focusReachPc, streetFades, hasOwnStreet, nodesNear, streetAbout, designation, markPxOf, OWN_STREET_PC, lookOf, tintOf, magLimitOf, nearestStar, starRows, STREET_PC, BLOCK_PC, NEIGHBORHOOD_PC, STARS_ROOT, holdsNotable,
+    treeOf, tilesToDraw, frontierOf, frontierLimit, glowOf, NEAR_PX, lightYearsText, focusReachPc, streetFades, hasOwnStreet, nodesNear, streetAbout, designation, markPxOf, OWN_STREET_PC, lookOf, tintOf, magLimitOf, nearestStar, starRows, STREET_PC, BLOCK_PC, NEIGHBORHOOD_PC, STARS_ROOT, releaseOf, holdsNotable,
 } from '../js/starview.js';
 import { observingStatus, nextUpdates, statusText, updateText } from '../js/rubinstatus.js';
 
@@ -589,8 +589,11 @@ function starLayer(canvas, base, redraw, onStreet = () => {}) {
     let wanted = [];
     let limit = 99;
     let outerPc = 0;
+    /* Which Gaia release the tiles are (DR4 since 2026-12-14; ?stars= may name another). */
+    let release = 'DR4';
     fetch(`${base}/index.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))).then((index) => {
         tree = treeOf(index);
+        release = releaseOf(index);
         redraw();
         /* A page opened on a far star (?place=, "Go to") asked for its street before the
            index was in. */
@@ -773,9 +776,9 @@ function starLayer(canvas, base, redraw, onStreet = () => {}) {
                     return {
                         x: s.x, y: s.y, z: s.z, d: s.d,
                         magByte: s.tile.mag[s.k], colourByte: s.tile.colour[s.k],
-                        name: names?.state === 'ready' ? (names.names[s.k] ?? designation(names.ids.id(s.k), names.ids.hip(s.k))) : null,
+                        name: names?.state === 'ready' ? (names.names[s.k] ?? designation(names.ids.id(s.k), names.ids.hip(s.k), release)) : null,
                         /* Its catalogue number too, where the name is a friendlier one. */
-                        also: names?.state === 'ready' && names.names[s.k] ? designation(names.ids.id(s.k), names.ids.hip(s.k)) : null,
+                        also: names?.state === 'ready' && names.names[s.k] ? designation(names.ids.id(s.k), names.ids.hip(s.k), release) : null,
                         /* The oldest catalogue it is in (firstRecord); none known before the files are in. */
                         first: names?.state === 'ready' && names.first ? FIRST_RECORDS[names.first[s.k] ?? 'gaia'] : null,
                     };
@@ -816,8 +819,9 @@ function drawMap(digest) {
     if (STARS_URL) {
         const r = BLOCK_PC * AU_PER_PARSEC;
         PLACES.block = { id: 'block', name: 'the galactic block', label: 'Galactic block', cx: 0, cy: 0, cz: 0, radiusAU: r, radius3D: r, beyondStreet: true, starsPc: BLOCK_PC };
-        /* And the neighborhood, the next rung, out to a thousand parsecs: far enough to hold
-           Gaia BH1 (owner, 2026-11-19), 477 parsecs out. */
+        /* And the neighborhood, the next rung: first a thousand parsecs, far enough to hold
+           Gaia BH1 (owner, 2026-11-19); two thousand since Gaia DR4 (owner, 2026-12-14),
+           as far as its 1% stars reach. */
         const n = NEIGHBORHOOD_PC * AU_PER_PARSEC;
         PLACES.neighborhood = { id: 'neighborhood', name: 'the galactic neighborhood', label: 'Galactic neighborhood', cx: 0, cy: 0, cz: 0, radiusAU: n, radius3D: n, beyondStreet: true, starsPc: NEIGHBORHOOD_PC };
     }
@@ -1258,7 +1262,7 @@ function drawMap(digest) {
            edge-on, dozens of rings crowd the picture, so past 12 only every 2nd, 5th or
            10th is named, counted from the star. */
         const ringNames = [];
-        /* The names that must not be covered by a ring's: the picked star's and Gaia BH1's,
+        /* The names that must not be covered by a ring's: the picked star's and the notables',
            placed later (placeLabels) where its box says (LABEL). */
         const keepClear = (body, text) => {
             const [x, y] = at3(body.x, body.y, body.z ?? 0);
@@ -2530,7 +2534,7 @@ function drawMap(digest) {
             el('summary', {}, 'How to read the map'),
             guide(`Distances are along that plane, so anything well above or below it, on a steeply tilted orbit or as Alpha Centauri is, sits closer in than it truly is; its details give both, and "3D" shows true distances. An orbit not yet known well enough is not drawn, and the map says so beside the object. The map cannot show size (at the whole map even Jupiter would be far smaller than a pixel), so the two bodies picked last are drawn under it beside the familiar bodies nearest them in size, all to one scale. Where a size is estimated from brightness, the solid disc is its size if its surface is bright and the dashed ring its size if it is dark.`),
             guide(`"Go to" takes the map to any of the ${system.systems.length} star systems within a million AU (15.8 light years) of the Sun, each where it is on that date, and "Galactic street" holds them all. The fainter marks are Hydrogen `, tundrWord('Tundrs'), `, usually called brown dwarfs. A pair whose orbit is known is drawn on it once there is room; others stay one mark. Dashed circles about stars are their planets' orbits at the right size, tilt unknown, with disputed planets marked as candidates; about a star whose planets all lie close in, Mercury's orbit is drawn for scale (Barnard's Star's four planets would fit inside it ten times over). Picking Proxima draws its orbit about A and B, dashed, as it is known only roughly. There an arrow points toward SagA (Sagittarius A*), the supermassive black hole at the centre of the Milky Way, ${SAG_A.lightYears.toLocaleString('en-US')} light years away; from another star system, a second points toward Earth. The hatching on the map, as on the ruler, is where nothing has yet been seen.`),
-            guide(`"Galactic block" (815 light years) and "Galactic neighborhood" (3,260) show Gaia's stars, each placed to within 1%; point at one, or tap it, for its distance, its light against the Sun's, and its colour. Each view leaves out stars too faint for Gaia to have caught all the way to its edge, which would otherwise seem to crowd about the Sun; they thin out about 2,000 light years away. Famous objects are named once a place reaches them: in the block, Vega, Arcturus, Aldebaran, Polaris, Betelgeuse and Antares, the Hyades and Pleiades clusters, and the neutron star RX J1856.5-3754; in the neighborhood also Rigel, Deneb, the Vela pulsar, the Orion Nebula, Tabby's Star, and Gaia BH1, the nearest black hole known. Most are too bright for Gaia, so they are placed from other measurements, and their details say where those disagree, as for Betelgeuse. Each is in "Go to", whose Filter narrows the list by what a place holds: kinds of star, giants and supergiants, white dwarfs, neutron stars, black holes, tundrs on their own, clusters and nebulae, or confirmed planets.`),
+            guide(`"Galactic block" (815 light years) and "Galactic neighborhood" (6,520) show Gaia's stars, each placed to within 1%; point at one, or tap it, for its distance, its light against the Sun's, and its colour. Each view leaves out stars too faint for Gaia to have caught all the way to its edge, which would otherwise seem to crowd about the Sun; they thin out about 4,000 light years away. Famous objects are named once a place reaches them: in the block, Vega, Arcturus, Aldebaran, Polaris, Betelgeuse and Antares, the Hyades and Pleiades clusters, the neutron star RX J1856.5-3754, and Gaia BH21, about 650 light years away, the nearest black hole known; in the neighborhood also Rigel, Deneb, the Vela pulsar, the Orion Nebula, Tabby's Star, and twenty more black holes, Gaia BH1, BH2 and BH3 among them. The black holes are those Gaia's fourth data release confirmed, out to the neighborhood's edge; the rest of the notables are mostly too bright for Gaia, so they are placed from other measurements, and their details say where those disagree, as for Betelgeuse. Each is in "Go to", whose Filter narrows the list by what a place holds: kinds of star, giants and supergiants, white dwarfs, neutron stars, black holes, tundrs on their own, clusters and nebulae, or confirmed planets.`),
             guide(`"3D" tips the map over to show depth: drag it, or use the arrow keys, to turn and tip it. A dashed line drops from each body to the plane of the rings, showing how far above or below it the body is. Behind the map is the sky, as if seen through a lens 90 degrees wide: the Milky Way, drawn from how crowded Gaia found the sky with stars. From above, that is the sky toward the south pole of Earth's orbit; in 3D it turns with the map. The galaxy's disk is about 1,000 light years thick and everything on the map lies deep inside it, so the galaxy cannot be drawn to scale; the sky is the truest picture of it from here.`),
             guide(`"Show" turns the sky, Gaia's stars, the distance rings, the hatching and the plane lines on or off. "Spacecraft" adds the spacecraft sent out to do science, working and not, each where it is: those flying free on the paths JPL's Horizons gives, and those orbiting a planet or the Moon, or looping about the points 1.5 million km from Earth where the Sun's and Earth's pulls balance, beside that body. Satellites in orbit about Earth are left out: most are commercial.`),
         ),
