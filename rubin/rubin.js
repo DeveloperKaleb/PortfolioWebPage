@@ -12,7 +12,7 @@
  */
 import {
     DIGEST_URL, CHANGES_URL, SPACECRAFT_URL, FILTER_FROM, matchesQuery, initialView, zoomAt, panBy, toWorld, ringRadii, ringLabel, ringLabelSpot, glideView, journeyView, unseenHoles,
-    projector, FLAT, TILT_3D, turnBy, ringStretch, orbitOnMap, centredOn, atHome,
+    projector, FLAT, TILT_3D, ABOVE_GALAXY, turnBy, ringStretch, orbitOnMap, centredOn, atHome,
     zoomLevel, MAP_ZOOM, maxZoomOf, mapSizeFor, PHONE_MAP_GUTTER, fullScreenSizeFor, resizedView, PLANET_DRAW_PX, PLANET_LABEL_PX, MOON_DRAW_PX, planeText, summary, sections, displayName, sizeOf, flagsOf,
     whyWatched, changeLines, chartData, mapData, percent, kilometres, au, longDate, CHART_RANGE, discoveryText,
     rubinStatus, brightnessText, crossCheckText, offsetText, KIND_LABEL, properName, placeLabels, LABEL, PHONE_LABEL, nasaImages, knownRow, knownWorlds, isKnownShape,
@@ -35,9 +35,10 @@ import { paintSky, skyBasis } from '../js/milkyway.js';
 import { decodeTile, tileName, magOf, idsName, decodeIds } from '../js/startiles.js';
 import { namesName, firstName, FIRST_RECORDS } from '../js/starnames.js';
 import {
-    treeOf, tilesToDraw, frontierOf, frontierLimit, glowOf, NEAR_PX, lightYearsText, focusReachPc, streetFades, hasOwnStreet, nodesNear, streetAbout, designation, markPxOf, OWN_STREET_PC, lookOf, tintOf, magLimitOf, nearestStar, starRows, STREET_PC, BLOCK_PC, NEIGHBORHOOD_PC, STARS_ROOT, releaseOf, holdsNotable,
+    treeOf, tilesToDraw, frontierOf, frontierLimit, glowOf, NEAR_PX, lightYearsText, focusReachPc, streetFades, hasOwnStreet, nodesNear, streetAbout, designation, markPxOf, OWN_STREET_PC, lookOf, tintOf, magLimitOf, nearestStar, starRows, STREET_PC, BLOCK_PC, NEIGHBORHOOD_PC, STARS_ROOT, releaseOf, holdsNotable, YOUNG_ROOT, YOUNG_BOOST, youngLook, ABOUT_GAIA, ABOUT_YOUNG, noCut, DESCEND_PX,
 } from '../js/starview.js';
 import { observingStatus, nextUpdates, statusText, updateText } from '../js/rubinstatus.js';
+import { ARMS, armBands, maserPlaces, toMap } from '../js/spiralarms.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const CACHE_KEY = 'rubin-digest';
@@ -60,7 +61,7 @@ const FIRST_KEY = 'rubin-first-visit';
 /* Whether the map draws the Milky Way behind it, its AU rings, its hatching and, in 3D, its
    plane lines: all unless this browser was told otherwise. */
 const SHOWN_KEY = 'rubin-map-shown';
-const shown = { milkyWay: true, stars: true, rings: true, hatching: true, planeLines: true };
+const shown = { milkyWay: true, stars: true, youngOnly: true, arms: true, rings: true, hatching: true, planeLines: true };
 try {
     const saved = JSON.parse(localStorage.getItem(SHOWN_KEY));
     for (const key of Object.keys(shown)) if (typeof saved?.[key] === 'boolean') shown[key] = saved[key];
@@ -508,7 +509,17 @@ function legend(items) {
    to the view's middle in full precision here, and only the stars' small offsets within
    their tile go to the graphics card, whose numbers are 32-bit. Returns null where WebGL
    is not to be had; the map is then as it was. */
-function starLayer(canvas, base, redraw, onStreet = () => {}) {
+/* options: cut, the faintest absolute magnitude for a place's edge (magLimitOf; the young
+   stars have none); about, the first row of a star's details (ABOUT_GAIA or ABOUT_YOUNG);
+   spotlight, whether stars near the one in focus are drawn brighter (focusGlow). The young
+   stars have none: it hid the arms under a bright patch about the Sun (2026-12-14).
+   descendPx: how wide a tile must look before its children are wanted (tilesToDraw); 0
+   draws them all, for a set small enough to fit the budget whole, like the young stars.
+   boost: brighter than glowOf alone, whose disc stops where Gaia's 1% stars thin out; the
+   young stars fill the whole neighborhood. look: each star's size and opacity by its
+   brightness byte (lookOf); the young stars are all alike (youngLook), so where they crowd,
+   in the arms, reads brighter than where they thin. */
+function starLayer(canvas, base, redraw, onStreet = () => {}, { cut = magLimitOf, about = ABOUT_GAIA, spotlight = true, descendPx = DESCEND_PX, boost = 1, look = lookOf } = {}) {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
     if (!gl) return null;
     const shader = (type, source) => {
@@ -579,7 +590,7 @@ function starLayer(canvas, base, redraw, onStreet = () => {}) {
     const where = Object.fromEntries(['local', 'tint', 'size', 'mag'].map((n) => [n, gl.getAttribLocation(program, n)]));
     const uniform = Object.fromEntries(['offset', 'turn', 'scale', 'centrePc', 'streetPc', 'outerPc', 'magLimit', 'glow', 'dpr', 'pointer', 'focus', 'ownStreet'].map((n) => [n, gl.getUniformLocation(program, n)]));
     /* Each star's look, by its brightness and colour bytes, worked out once. */
-    const looks = Array.from({ length: 256 }, (_, k) => lookOf(k));
+    const looks = Array.from({ length: 256 }, (_, k) => look(k));
     const tints = Array.from({ length: 256 }, (_, k) => tintOf(k));
 
     let tree = null;
@@ -676,8 +687,8 @@ function starLayer(canvas, base, redraw, onStreet = () => {}) {
         planned = { view, cam };
         if (!tree || !outerPc) { wanted = []; return; }
         const project = projector(view, cam);
-        wanted = tilesToDraw(tree, view, project, { outerPc });
-        limit = frontierLimit(frontierOf(tree, wanted, view, project, outerPc), (p) => tiles.get(p)?.faintest, magLimitOf(outerPc));
+        wanted = tilesToDraw(tree, view, project, { outerPc, descendPx });
+        limit = frontierLimit(frontierOf(tree, wanted, view, project, outerPc), (p) => tiles.get(p)?.faintest, cut(outerPc));
         for (const path of wanted) if (!tiles.has(path) && loading < MAX_LOADING) load(path);
         /* How many stars pass the cut, for dimming them all alike (glowOf). */
         let shown = 0;
@@ -686,7 +697,7 @@ function starLayer(canvas, base, redraw, onStreet = () => {}) {
             if (t?.state !== 'ready') continue;
             for (let k = 0; k < t.count; k++) if (magOf(t.mag[k]) <= limit) shown++;
         }
-        glowNow = glowOf(shown, view, outerPc);
+        glowNow = Math.min(1, boost * glowOf(shown, view, outerPc));
         forget();
     };
     const paint = () => {
@@ -721,7 +732,7 @@ function starLayer(canvas, base, redraw, onStreet = () => {}) {
                 const { cx, cy, cz } = t.cube;
                 gl.uniform3f(uniform.offset, cx * AU_PER_PARSEC - view.cx, cy * AU_PER_PARSEC - view.cy, cz * AU_PER_PARSEC - (view.cz ?? 0));
                 gl.uniform3f(uniform.centrePc, cx, cy, cz);
-                gl.uniform4f(uniform.focus, focusAt[0] - cx, focusAt[1] - cy, focusAt[2] - cz, focusReachPc(outerPc));
+                gl.uniform4f(uniform.focus, focusAt[0] - cx, focusAt[1] - cy, focusAt[2] - cz, spotlight ? focusReachPc(outerPc) : 1e-6);
                 gl.uniform1f(uniform.ownStreet, ownStreetPc);
                 gl.bindBuffer(gl.ARRAY_BUFFER, t.position);
                 gl.enableVertexAttribArray(where.local);
@@ -738,6 +749,8 @@ function starLayer(canvas, base, redraw, onStreet = () => {}) {
         }
     };
     return {
+        /* What these stars are, as a star's first row of details. */
+        about,
         /* The star drawn at a point of the picture: its hover rows and where it is (AU), or
            null if none is within PICK_PX. */
         pick(view, cam, x, y) {
@@ -746,7 +759,7 @@ function starLayer(canvas, base, redraw, onStreet = () => {}) {
             const hit = nearestStar(ready, view, projector(view, cam), x, y, { outerPc, magLimit: limit });
             if (!hit) return null;
             return {
-                rows: starRows(hit, hit.tile.mag[hit.k], hit.tile.colour[hit.k]),
+                rows: starRows(hit, hit.tile.mag[hit.k], hit.tile.colour[hit.k], about),
                 at: { x: hit.x * AU_PER_PARSEC, y: hit.y * AU_PER_PARSEC, z: hit.z * AU_PER_PARSEC },
                 pc: Math.hypot(hit.x, hit.y, hit.z),
             };
@@ -816,6 +829,8 @@ function drawMap(digest) {
        Local Bubble's scale, so there is room to see them: the street ends where they
        begin. */
     const STARS_URL = params.get('stars') === 'off' ? null : params.get('stars') ?? STARS_ROOT;
+    /* The young stars' tiles; ?young=<folder> points elsewhere, ?young=off leaves them out. */
+    const YOUNG_URL = params.get('young') === 'off' ? null : params.get('young') ?? YOUNG_ROOT;
     if (STARS_URL) {
         const r = BLOCK_PC * AU_PER_PARSEC;
         PLACES.block = { id: 'block', name: 'the galactic block', label: 'Galactic block', cx: 0, cy: 0, cz: 0, radiusAU: r, radius3D: r, beyondStreet: true, starsPc: BLOCK_PC };
@@ -987,7 +1002,8 @@ function drawMap(digest) {
        Gaia's stars on a canvas over it, and the map's SVG on top, clear, taking every click. */
     const frame = el('div', { class: 'rubin-map-frame' });
     const starCanvas = el('canvas', { class: 'rubin-map-stars', 'aria-hidden': 'true' });
-    frame.append(starCanvas, plot);
+    const youngCanvas = el('canvas', { class: 'rubin-map-stars', 'aria-hidden': 'true' });
+    frame.append(starCanvas, youngCanvas, plot);
     let stars = null;
     /* The star of Gaia's picked, if one is: { rows, at, pc } (pick, in starLayer). */
     let pickedStar = null;
@@ -1005,6 +1021,31 @@ function drawMap(digest) {
     /* Each place its own stars (owner, 2026-11-19): out to the place's edge; none of Gaia's
        at the street or nearer. */
     const starsOut = () => (place.beyondStreet && shown.stars ? place.starsPc : 0);
+    /* How far the spiral arms reach: the place's edge, from the neighborhood out (in the
+       block the Local Arm would cover everything, and say nothing). */
+    const armsOut = () => (place.beyondStreet && shown.arms && place.starsPc >= NEIGHBORHOOD_PC ? place.starsPc : 0);
+    /* Each arm's bands within the place, worked out once per place. */
+    let armsCache = { pc: 0, arms: [] };
+    const armsNear = () => {
+        const pc = armsOut();
+        if (armsCache.pc !== pc) armsCache = { pc, arms: ARMS.map((arm) => ({ arm, runs: armBands(arm, pc) })).filter((a) => a.runs.length) };
+        return armsCache.arms;
+    };
+    /* The masers on the map (js/masers.js), placed once. */
+    const MASER_PLACES = maserPlaces();
+    const armRows = (arm, measured) => [
+        [arm.name, arm.also ? `a spiral arm of the Milky Way, also called ${arm.also}` : 'a spiral arm of the Milky Way'],
+        measured
+            ? ['Placed by the masers measured along it:', 'nine in ten of its star-forming regions lie inside the band (Reid et al. 2019)']
+            : ['Hatched: no maser has been measured along this stretch yet;', 'the band carries on the fit to those that have'],
+        ['Radio telescopes find the arms through dust', "that hides them from Gaia's eyes"],
+    ];
+    const maserRows = (m) => [
+        [m.alias ? `${m.alias} (${m.name})` : m.name, 'a cloud where massive stars are forming'],
+        ['Its masers, natural radio lasers, give its parallax:', `between ${lightYearsText(m.nearPc)} and ${lightYearsText(m.farPc)} from the Sun`],
+        [m.armName ? `In the ${m.armName}` : 'In no arm for certain: a spur, or between arms'],
+        ['Measured by radio telescopes', 'on several continents at once (Reid et al. 2019)'],
+    ];
     /* What the map is centred on, in AU (owner, 2026-11-19): set by picking anything
        (centreOn), let go by going somewhere (goTo), when the place's own centre is it. */
     let focus = null;
@@ -1027,10 +1068,35 @@ function drawMap(digest) {
        objects are marked only inside it (holdsNotable). */
     const galacticPc = () => (place.beyondStreet ? place.starsPc : 0);
     const notablesShown = () => NOTABLE_MARKS.filter((n) => holdsNotable(galacticPc(), n.pc));
+    /* Two layers, one drawn at a time (owner, 2026-12-14): Gaia's 1% stars, and the young
+       stars, which trace the spiral arms and are the neighborhood's default ("Young stars
+       only" in Show). stars is whichever the place shows; the other is cleared. */
+    const redrawStars = () => stars?.draw(view, cam, starsOut(), focusPc(), ownStreetPc());
+    const streetMore = () => { if (!streetAsked) streetAsked = requestAnimationFrame(() => { streetAsked = 0; render(); }); };
+    let allStars = null;
+    let youngStars = null;
     if (STARS_URL) {
-        try { stars = starLayer(starCanvas, STARS_URL.replace(/\/$/, ''), () => stars?.draw(view, cam, starsOut(), focusPc(), ownStreetPc()), () => {
-        if (!streetAsked) streetAsked = requestAnimationFrame(() => { streetAsked = 0; render(); });
-    }); } catch { stars = null; }
+        try { allStars = starLayer(starCanvas, STARS_URL.replace(/\/$/, ''), redrawStars, streetMore); } catch { allStars = null; }
+        if (allStars && YOUNG_URL) {
+            try { youngStars = starLayer(youngCanvas, YOUNG_URL.replace(/\/$/, ''), redrawStars, streetMore, { cut: noCut, about: ABOUT_YOUNG, spotlight: false, descendPx: 0, boost: YOUNG_BOOST, look: youngLook }); } catch { youngStars = null; }
+        }
+    }
+    /* The neighborhood's stars, about the Sun or a notable of its rung, are the young ones
+       unless asked otherwise. */
+    const youngShown = () => Boolean(youngStars) && shown.youngOnly && place.starsPc === NEIGHBORHOOD_PC;
+    const starSet = () => (youngShown() ? youngStars : allStars);
+    if (allStars) {
+        stars = {
+            get about() { return starSet().about; },
+            draw(v, c, outer, f, own) {
+                const young = youngShown();
+                youngStars?.draw(v, c, young ? outer : 0, f, own);
+                allStars.draw(v, c, young ? 0 : outer, f, own);
+            },
+            pick: (...a) => starSet().pick(...a),
+            street: (centre) => starSet().street(centre),
+            point: (at) => { youngStars?.point(youngShown() ? at : null); allStars.point(youngShown() ? null : at); },
+        };
     }
 
     const RULER_HEIGHT = 88;
@@ -1192,10 +1258,16 @@ function drawMap(digest) {
     const milkyWay = showItem('milkyWay', 'Milky Way', 'The sky beyond the map, as Gaia counts its stars, turning with the map in 3D');
     /* Only where there are stars of Gaia's to show: the block and further out. */
     const starsItem = showItem('stars', "Gaia's stars", 'Stars Gaia measured to within 1%, out to the edge of the block or the neighborhood');
+    const youngItem = showItem('youngOnly', 'Young stars only', 'In the neighborhood, only hot young stars, which still trace the spiral arms they were born in, placed to within 10%; off shows every star Gaia measured to within 1%');
+    const armsItem = showItem('arms', 'Spiral arms', "The Milky Way's spiral arms as radio telescopes trace them, from the neighborhood out: solid where the distances of star-forming regions were measured, hatched where the fit is carried on");
     const rings = showItem('rings', 'Distance rings', 'Circles of equal distance about the star nearest the middle, each with its distance: in AU, and past the street in light years');
     const hatching = showItem('hatching', 'Hatching', 'Where nothing has been seen yet');
     const planeLines = showItem('planeLines', 'Plane lines (3D)', "Lines from each body down to the plane of Earth's orbit, in 3D");
     const threeDButton = el('button', { type: 'button', class: 'rubin-tool', 'aria-pressed': 'false' }, '3D');
+    /* "From above the galaxy" (owner, 2026-12-15): 3D, turned and tipped to look down from
+       the galaxy's north pole (ABOVE_GALAXY), so its disk and spiral arms lie flat. Only
+       where the map is galactic: the block and the neighborhood. */
+    const galaxyButton = el('button', { type: 'button', class: 'rubin-tool', 'aria-pressed': 'false', title: "Look down on the galaxy's disk from its north pole: the spiral arms lie flat, and it turns clockwise" }, 'From above the galaxy');
     const zoomIn = el('button', { type: 'button', class: 'rubin-tool', 'aria-label': 'Zoom in' }, '+');
     const zoomOut = el('button', { type: 'button', class: 'rubin-tool', 'aria-label': 'Zoom out' }, '−');
     const reset = el('button', { type: 'button', class: 'rubin-tool' }, 'Whole map');
@@ -1214,6 +1286,9 @@ function drawMap(digest) {
     function render() {
         /* Where each point lands in the picture: flat, the map as it always was. */
         const at3 = projector(view, cam);
+        showAim();
+        /* A point given in parsecs in the map's frame (the spiral arms' and masers'). */
+        const mapPoint = (q) => at3(q[0] * AU_PER_PARSEC, q[1] * AU_PER_PARSEC, q[2] * AU_PER_PARSEC);
         const [sx, sy] = at3(0, 0, 0);
         const parts = [];
         /* Names to place once every dot is drawn, in priority order (placeLabels). */
@@ -1241,6 +1316,69 @@ function drawMap(digest) {
             const unseen = svg('path', { d: `M0,0H${SIZE}V${SIZE}H0Z${holes.map(hole).join('')}`, fill: 'url(#rubin-unseen-map)', 'fill-rule': 'evenodd', class: 'rubin-unseen' });
             attachDetails(unseen, [[UNSEEN_TEXT]]);
             parts.push(unseen);
+        }
+
+        /* The spiral arms (js/spiralarms.js; owner, 2026-12-14), from the neighborhood out,
+           under everything but the hatching: each a band as wide as the fit to its masers
+           says, faintly filled where masers were measured and hatched where the fit is
+           only carried on, its name along it; then the masers, each a dot on its distance
+           error bar. All of it stops at the place's edge, like the stars. */
+        /* The arms' names, kept clear of the distance rings' (below). */
+        const armNames = [];
+        if (armsOut()) {
+            const reachPc = armsOut();
+            const clipId = 'rubin-arms-edge';
+            const edge = Array.from({ length: 96 }, (_, k) => {
+                const a = (k / 96) * 2 * Math.PI;
+                return mapPoint(toMap([reachPc * Math.cos(a), reachPc * Math.sin(a), 0])).map((v) => v.toFixed(1)).join(',');
+            }).join(' ');
+            const clip = svg('clipPath', { id: clipId });
+            clip.append(svg('polygon', { points: edge }));
+            parts.push(clip);
+            const arms = svg('g', { 'clip-path': `url(#${clipId})`, class: 'rubin-arms' });
+            for (const { arm, runs } of armsNear()) {
+                let named = null;
+                for (const run of runs) {
+                    const outline = [...run.points.map((q) => q.inner), ...run.points.map((q) => q.outer).reverse()];
+                    const band = svg('polygon', {
+                        points: outline.map((q) => mapPoint(q).map((v) => v.toFixed(1)).join(',')).join(' '),
+                        fill: run.measured ? C.muted : 'url(#rubin-unseen-map)',
+                        'fill-opacity': run.measured ? 0.13 : 1,
+                        stroke: C.muted, 'stroke-width': 1, 'stroke-opacity': run.measured ? 0.45 : 0.25,
+                    });
+                    attachDetails(band, armRows(arm, run.measured));
+                    arms.append(band);
+                    const line = run.points.map((q) => mapPoint(q.centre).map((v) => v.toFixed(1)).join(',')).join(' ');
+                    arms.append(svg('polyline', { points: line, fill: 'none', stroke: C.muted, 'stroke-width': 1, opacity: 0.6, 'pointer-events': 'none', ...(run.measured ? {} : { 'stroke-dasharray': '6 5' }) }));
+                    /* The name on the arm's middle line, about three fifths of the way out
+                       from the Sun: clear of the crowd of names about it, inside the edge. */
+                    for (const q of run.points) {
+                        const out = Math.hypot(...q.centre) / reachPc;
+                        if (out > 0.97) continue;
+                        const [x, y] = mapPoint(q.centre);
+                        const off = Math.abs(out - 0.6);
+                        if (x > 20 && x < SIZE - 150 && y > 20 && y < SIZE - 20 && (!named || off < named.off)) named = { x, y, off };
+                    }
+                }
+                if (named) {
+                    labels.push({ x: named.x, y: named.y, text: arm.name, rank: 1e9 });
+                    armNames.push({ x: named.x, y: named.y, text: arm.name });
+                }
+            }
+            parts.push(arms);
+            for (const m of MASER_PLACES) {
+                if (m.pc > reachPc) continue;
+                const [x, y] = mapPoint(m.at);
+                if (!(x > 0 && x < SIZE && y > 0 && y < SIZE)) continue;
+                const [nx, ny] = mapPoint(m.nearAt);
+                const [fx, fy] = mapPoint(m.farAt);
+                const g = svg('g', { class: 'rubin-mark' });
+                g.append(svg('line', { x1: nx, y1: ny, x2: fx, y2: fy, stroke: C.text, 'stroke-width': 1.5, opacity: 0.7 }));
+                g.append(svg('circle', { cx: x, cy: y, r: 10, fill: 'transparent' }));
+                g.append(svg('rect', { x: x - 3, y: y - 3, width: 6, height: 6, fill: C.text, stroke: C.space, 'stroke-width': 1, transform: `rotate(45 ${x} ${y})` }));
+                attachDetails(g, maserRows(m));
+                parts.push(g);
+            }
         }
 
         /* Distance rings about the star nearest the middle of the picture: the Sun, A and
@@ -1272,12 +1410,23 @@ function drawMap(digest) {
         };
         if (pickedStar && starsOut()) keepClear(pickedStar.at, pickedStar.name ?? `A star, ${lightYearsText(pickedStar.pc)}`);
         for (const n of notablesShown()) keepClear(n.body, n.name);
-        const radii = shown.rings ? ringRadii(view, ringsFrom, 60, ringStretch(at3.squash), Boolean(place.beyondStreet)) : [];
+        for (const { x, y, text } of armNames) {
+            const left = x + FIT.offset;
+            const bottom = y - FIT.offset + 3;
+            ringNames.push({ left, right: left + text.length * FIT.charPx, top: bottom - FIT.linePx, bottom });
+        }
+        /* From above the galaxy, in a galactic place, the rings lie in the galaxy's plane
+           instead, face-on, so they are circles of true distance across the disk; in
+           Earth's plane, tipped 60 degrees to the picture, they would stretch to twice
+           the distance they named across the disk. */
+        const galacticRings = place.beyondStreet && aboveGalaxy();
+        const ringSquash = galacticRings ? 1 : at3.squash;
+        const radii = shown.rings ? ringRadii(view, ringsFrom, 60, ringStretch(ringSquash), Boolean(place.beyondStreet)) : [];
         const gap = radii.length > 1 ? radii[1] - radii[0] : 1;
         const nameEvery = [1, 2, 5, 10, 20].find((k) => radii.length / k <= 12) ?? 20;
         for (const r of radii) {
             /* Edge-on a ring is a line; an ellipse no taller than nothing is not drawn at all. */
-            const [across, tall] = [r * view.scale, Math.max(0.5, r * view.scale * at3.squash)];
+            const [across, tall] = [r * view.scale, Math.max(0.5, r * view.scale * ringSquash)];
             parts.push(svg('ellipse', { cx: rx, cy: ry, rx: across, ry: tall, fill: 'none', stroke: C.grid, 'stroke-width': 1 }));
             if (Math.round(r / gap) % nameEvery) continue;
             const name = ringLabel(r);
@@ -1287,7 +1436,7 @@ function drawMap(digest) {
         /* In 3D, a dashed line from a body to that plane, with a tick where it meets it: how
            far above or below the plane it sits, at a glance. Drawn under the body's mark. */
         const drop = (body, x, y) => {
-            if (!threeD || !shown.planeLines) return;
+            if (!threeD || !shown.planeLines || galacticRings) return;
             const [fx, fy] = at3(body.x, body.y, ground);
             if (Math.hypot(fx - x, fy - y) < 3) return;
             parts.push(svg('line', { x1: x, y1: y, x2: fx, y2: fy, stroke: C.muted, 'stroke-width': 1, 'stroke-dasharray': '2 3', opacity: 0.7, 'pointer-events': 'none' }));
@@ -1563,7 +1712,7 @@ function drawMap(digest) {
         const away = Math.hypot(...fromSun);
         const [sunX, sunY] = at3(0, 0, 0);
         const elsewhere = away > ELSEWHERE_AU && (sunX < 0 || sunX > SIZE || sunY < 0 || sunY > SIZE);
-        if (place.id === 'both' || elsewhere) {
+        if (place.id === 'both' || elsewhere || (place.beyondStreet && aboveGalaxy())) {
             arrow(SIZE - 48, SIZE - 52, SAG_A_WAY.way, 'Toward SagA', [
                 ['Toward SagA:', 'Sagittarius A*, the supermassive black hole at the centre of the Milky Way'],
                 [`${SAG_A.lightYears.toLocaleString('en-US')} light years away,`, `about ${SAG_A.millionSuns} million times the Sun's mass`],
@@ -1609,9 +1758,9 @@ function drawMap(digest) {
                 if (x < -20 || x > SIZE + 20 || y < -20 || y > SIZE + 20) continue;
                 const name = s.name ?? 'A star';
                 const rows = [
-                    [name, "from Gaia's map, its distance known to within 1%"],
+                    [name, stars.about[1]],
                     ...(s.also ? [['Also', s.also]] : []),
-                    ...starRows(s, s.magByte, s.colourByte).slice(1),
+                    ...starRows(s, s.magByte, s.colourByte, stars.about).slice(1),
                     [lightYearsText(s.d), `from ${about}`],
                     ...(s.first ? [['First recorded:', `${s.first[0]}, ${s.first[1]}`]] : []),
                     ["Gaia's 1% stars only:", 'fainter neighbours are there too, not measured so well'],
@@ -1830,7 +1979,7 @@ function drawMap(digest) {
         zoomOut.disabled = Boolean(travelling) || level <= 1.0001;
         /* A pick can move the whole map off its middle, so it can be put back. */
         reset.disabled = Boolean(travelling) || (level <= 1.0001 && atHome(view));
-        flatButton.disabled = threeDButton.disabled = Boolean(travelling);
+        flatButton.disabled = threeDButton.disabled = galaxyButton.disabled = Boolean(travelling);
         /* At the whole map a finger drag scrolls the page; zoomed in, it moves the map. In 3D
            it always turns the map, and in full screen, with no page to scroll, every drag
            is the map's. */
@@ -1948,6 +2097,7 @@ function drawMap(digest) {
     function showPlace() {
         onPlaceShown();
         homeButton.setAttribute('aria-pressed', String(place.id === 'sun'));
+        galaxyButton.hidden = !place.beyondStreet;
         nearestButton.setAttribute('aria-pressed', String(place.id === 'both'));
         blockButton?.setAttribute('aria-pressed', String(place.id === 'block'));
         hoodButton?.setAttribute('aria-pressed', String(place.id === 'neighborhood'));
@@ -1991,9 +2141,17 @@ function drawMap(digest) {
        flat, it turns back to north at the top too. For a visitor who asked for less motion
        it is simply there. */
     let tipping = 0;
-    const showDepth = () => {
+    /* Whether the camera is looking down from above the galaxy: within a degree of it. */
+    function aboveGalaxy() { return threeD && Math.hypot(Math.atan2(Math.sin(cam.turn - ABOVE_GALAXY.turn), Math.cos(cam.turn - ABOVE_GALAXY.turn)), cam.tilt - ABOVE_GALAXY.tilt) < Math.PI / 180; }
+    /* Which of the three is pressed; a drag away from above the galaxy is plain 3D again. */
+    function showAim() {
+        const above = aboveGalaxy();
         flatButton.setAttribute('aria-pressed', String(!threeD));
-        threeDButton.setAttribute('aria-pressed', String(threeD));
+        threeDButton.setAttribute('aria-pressed', String(threeD && !above));
+        galaxyButton.setAttribute('aria-pressed', String(above));
+    }
+    const showDepth = () => {
+        showAim();
         /* In 3D the picture itself takes the arrow keys, so it can be reached by them. */
         if (threeD) plot.setAttribute('tabindex', '0');
         else plot.removeAttribute('tabindex');
@@ -2003,20 +2161,25 @@ function drawMap(digest) {
         planeLines.box.disabled = !threeD;
         planeLines.item.classList.toggle('is-off', !threeD);
     };
-    function setDepth(on) {
-        if (on === threeD || travelling) return;
+    /* aim: where the camera ends up in 3D (above the galaxy), or the usual tip from where
+       it is turned. Already in 3D, only the camera moves. */
+    function setDepth(on, aim = null) {
+        if ((on === threeD && !aim) || travelling) return;
         cancelAnimationFrame(tipping);
         cancelAnimationFrame(centring);
         centring = 0;
-        const whole = zoomLevel(view) <= 1.0001;
-        threeD = on;
-        const home = homeView(place);
-        view = whole ? home : { ...view, fitScale: home.fitScale, radiusAU: home.radiusAU, scale: Math.max(view.scale, home.fitScale) };
+        if (on !== threeD) {
+            const whole = zoomLevel(view) <= 1.0001;
+            threeD = on;
+            const home = homeView(place);
+            view = whole ? home : { ...view, fitScale: home.fitScale, radiusAU: home.radiusAU, scale: Math.max(view.scale, home.fitScale) };
+        }
         showDepth();
         hideTooltip();
         /* The short way round, from wherever the reader left it. */
         const from = { turn: Math.atan2(Math.sin(cam.turn), Math.cos(cam.turn)), tilt: Math.atan2(Math.sin(cam.tilt), Math.cos(cam.tilt)) };
-        const to = on ? { turn: from.turn, tilt: TILT_3D } : FLAT;
+        const goal = on ? (aim ?? { turn: from.turn, tilt: TILT_3D }) : FLAT;
+        const to = { turn: from.turn + Math.atan2(Math.sin(goal.turn - from.turn), Math.cos(goal.turn - from.turn)), tilt: goal.tilt };
         if (reducedMotion.matches) { cam = to; render(); return; }
         const began = performance.now();
         const frame = (now) => {
@@ -2030,7 +2193,8 @@ function drawMap(digest) {
     }
     const setCam = (next) => { if (travelling) return; cancelAnimationFrame(tipping); tipping = 0; cam = next; render(); };
     flatButton.addEventListener('click', () => setDepth(false));
-    threeDButton.addEventListener('click', () => setDepth(true));
+    threeDButton.addEventListener('click', () => (aboveGalaxy() ? setDepth(true, { turn: cam.turn, tilt: TILT_3D }) : setDepth(true)));
+    galaxyButton.addEventListener('click', () => setDepth(true, ABOVE_GALAXY));
     plot.addEventListener('keydown', (e) => {
         if (!threeD || e.target !== plot) return;
         const turns = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key];
@@ -2156,7 +2320,7 @@ function drawMap(digest) {
     /* One bar above the map (owner, 2026-11-18), in three groups: where to go, how near,
        and how it looks. It wraps on a narrow screen, a group at a time. */
     const depth = el('span', { class: 'rubin-map-depth', role: 'group', 'aria-label': 'Flat map or 3D' });
-    depth.append(flatButton, threeDButton);
+    depth.append(flatButton, threeDButton, galaxyButton);
     /* A button that opens a small menu over the map: Escape, a click elsewhere or focus
        leaving it closes it. */
     const dropdown = (text, id, label, extraClass = '') => {
@@ -2182,7 +2346,7 @@ function drawMap(digest) {
         return { box, menu, open };
     };
     const show = dropdown('Show ▾', 'rubin-map-show-menu', 'What the map shows');
-    show.menu.append(milkyWay.item, ...(stars ? [starsItem.item] : []), rings.item, hatching.item, planeLines.item, findLight);
+    show.menu.append(milkyWay.item, ...(stars ? [starsItem.item] : []), ...(youngStars ? [youngItem.item] : []), ...(stars ? [armsItem.item] : []), rings.item, hatching.item, planeLines.item, findLight);
     const showBox = show.box;
     findLight.addEventListener('click', () => show.open(false));
 
@@ -2534,7 +2698,7 @@ function drawMap(digest) {
             el('summary', {}, 'How to read the map'),
             guide(`Distances are along that plane, so anything well above or below it, on a steeply tilted orbit or as Alpha Centauri is, sits closer in than it truly is; its details give both, and "3D" shows true distances. An orbit not yet known well enough is not drawn, and the map says so beside the object. The map cannot show size (at the whole map even Jupiter would be far smaller than a pixel), so the two bodies picked last are drawn under it beside the familiar bodies nearest them in size, all to one scale. Where a size is estimated from brightness, the solid disc is its size if its surface is bright and the dashed ring its size if it is dark.`),
             guide(`"Go to" takes the map to any of the ${system.systems.length} star systems within a million AU (15.8 light years) of the Sun, each where it is on that date, and "Galactic street" holds them all. The fainter marks are Hydrogen `, tundrWord('Tundrs'), `, usually called brown dwarfs. A pair whose orbit is known is drawn on it once there is room; others stay one mark. Dashed circles about stars are their planets' orbits at the right size, tilt unknown, with disputed planets marked as candidates; about a star whose planets all lie close in, Mercury's orbit is drawn for scale (Barnard's Star's four planets would fit inside it ten times over). Picking Proxima draws its orbit about A and B, dashed, as it is known only roughly. There an arrow points toward SagA (Sagittarius A*), the supermassive black hole at the centre of the Milky Way, ${SAG_A.lightYears.toLocaleString('en-US')} light years away; from another star system, a second points toward Earth. The hatching on the map, as on the ruler, is where nothing has yet been seen.`),
-            guide(`"Galactic block" (815 light years) and "Galactic neighborhood" (6,520) show Gaia's stars, each placed to within 1%; point at one, or tap it, for its distance, its light against the Sun's, and its colour. Each view leaves out stars too faint for Gaia to have caught all the way to its edge, which would otherwise seem to crowd about the Sun; they thin out about 4,000 light years away. Famous objects are named once a place reaches them: in the block, Vega, Arcturus, Aldebaran, Polaris, Betelgeuse and Antares, the Hyades and Pleiades clusters, the neutron star RX J1856.5-3754, and Gaia BH21, about 650 light years away, the nearest black hole known; in the neighborhood also Rigel, Deneb, the Vela pulsar, the Orion Nebula, Tabby's Star, and twenty more black holes, Gaia BH1, BH2 and BH3 among them. The black holes are those Gaia's fourth data release confirmed, out to the neighborhood's edge; the rest of the notables are mostly too bright for Gaia, so they are placed from other measurements, and their details say where those disagree, as for Betelgeuse. Each is in "Go to", whose Filter narrows the list by what a place holds: kinds of star, giants and supergiants, white dwarfs, neutron stars, black holes, tundrs on their own, clusters and nebulae, or confirmed planets.`),
+            guide(`"Galactic block" (815 light years) and "Galactic neighborhood" (6,520) show Gaia's stars, each placed to within 1%; point at one, or tap it, for its distance, its light against the Sun's, and its colour. Each view leaves out stars too faint for Gaia to have caught all the way to its edge, which would otherwise seem to crowd about the Sun; they thin out about 4,000 light years away. Famous objects are named once a place reaches them: in the block, Vega, Arcturus, Aldebaran, Polaris, Betelgeuse and Antares, the Hyades and Pleiades clusters, the neutron star RX J1856.5-3754, and Gaia BH21, about 650 light years away, the nearest black hole known; in the neighborhood also Rigel, Deneb, the Vela pulsar, the Orion Nebula, Tabby's Star, and twenty more black holes, Gaia BH1, BH2 and BH3 among them. The black holes are those Gaia's fourth data release confirmed, out to the neighborhood's edge; the rest of the notables are mostly too bright for Gaia, so they are placed from other measurements, and their details say where those disagree, as for Betelgeuse. Each is in "Go to", whose Filter narrows the list by what a place holds: kinds of star, giants and supergiants, white dwarfs, neutron stars, black holes, tundrs on their own, clusters and nebulae, or confirmed planets. In the neighborhood, "From above the galaxy" turns the map to look down on the Milky Way's disk from its north pole (the flat map looks down on Earth's orbit, tipped about 60° to it); there the spiral arms lie flat, each a band as wide as the regions where massive stars are forming spread about it, hatched where no such region has yet been measured.`),
             guide(`"3D" tips the map over to show depth: drag it, or use the arrow keys, to turn and tip it. A dashed line drops from each body to the plane of the rings, showing how far above or below it the body is. Behind the map is the sky, as if seen through a lens 90 degrees wide: the Milky Way, drawn from how crowded Gaia found the sky with stars. From above, that is the sky toward the south pole of Earth's orbit; in 3D it turns with the map. The galaxy's disk is about 1,000 light years thick and everything on the map lies deep inside it, so the galaxy cannot be drawn to scale; the sky is the truest picture of it from here.`),
             guide(`"Show" turns the sky, Gaia's stars, the distance rings, the hatching and the plane lines on or off. "Spacecraft" adds the spacecraft sent out to do science, working and not, each where it is: those flying free on the paths JPL's Horizons gives, and those orbiting a planet or the Moon, or looping about the points 1.5 million km from Earth where the Sun's and Earth's pulls balance, beside that body. Satellites in orbit about Earth are left out: most are commercial.`),
         ),
@@ -2593,6 +2757,12 @@ function drawMap(digest) {
        id, and &zoom= one of its rungs (centauri: proxima or pair; barnard: planets or
        innermost). */
     /* &view=3d opens it in 3D, and &turn= and &tilt= turn and tip it that many degrees. */
+    if (params.get('view') === 'galaxy') {
+        threeD = true;
+        cam = ABOVE_GALAXY;
+        view = homeView(place);
+        showDepth();
+    }
     if (params.get('view') === '3d') {
         threeD = true;
         const degrees = (name, fallback) => (Number.isFinite(Number(params.get(name))) && params.has(name) ? Number(params.get(name)) * Math.PI / 180 : fallback);

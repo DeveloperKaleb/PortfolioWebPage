@@ -26,6 +26,20 @@ const magByteOf = (absMag) => Math.floor((absMag - MAG_MIN) / MAG_STEP + 1e-9);
    js/rubinview.js). Each selection is a folder of its own. */
 export const STARS_ROOT = '/gaia-stars/dr4-1pct';
 export const STARS_REPO = 'https://github.com/DeveloperKaleb/gaia-stars';
+/* The young stars (owner, 2026-12-14): hot, luminous stars young enough to still trace the
+   spiral arms they were born in (Zari et al. 2021; tools/gaiastars/young.mjs), the
+   neighborhood's default. Placed to within 10%, not 1%, and said so wherever they are
+   described. No brightness cut: every one is luminous enough to be seen to the edge. */
+export const YOUNG_ROOT = '/gaia-stars/young-zari2021';
+export const ABOUT_GAIA = ['A star', "from Gaia's map, its distance known to within 1%"];
+export const ABOUT_YOUNG = ['A young, hot star', 'from Gaia (Zari et al. 2021), its distance known to within 10%'];
+export const noCut = () => 99;
+/* How the young stars are drawn (set by eye, 2026-12-14): every one the same soft, faint
+   dot, so the picture is of how crowded they are - the arms, where they crowd - and not of
+   single stars, which near the Sun would otherwise fill the picture. YOUNG_BOOST: how much
+   brighter than glowOf would make them. */
+export const YOUNG_BOOST = 1.5;
+export const youngLook = () => ({ size: 3.5, alpha: 0.5 });
 
 export const STREET_AU = 1000000;
 export const STREET_PC = STREET_AU / AU_PER_PARSEC;
@@ -318,11 +332,11 @@ export function kindText(absMag, bpRp) {
     return null;
 }
 export const lightYearsText = (pc) => `${Number((pc * LY_PER_PARSEC).toPrecision(3)).toLocaleString("en-US")} light years`;
-export function starRows({ x, y, z }, magByte, colourByte) {
+export function starRows({ x, y, z }, magByte, colourByte, about = ABOUT_GAIA) {
     const absMag = magOf(magByte);
     const bpRp = colourOf(colourByte);
     return [
-        ['A star', "from Gaia's map, its distance known to within 1%"],
+        about,
         [lightYearsText(Math.hypot(x, y, z)), 'from the Sun'],
         lightText(absMag),
         colourText(bpRp),

@@ -11,7 +11,7 @@ import { FLAGS } from './flags.js';
 import { planetsOn } from './planets.js';
 import { jdFromDate, positionAt, orbitPath, tooBrightForRubin } from './orbit.js';
 import { moonOffset, moonRing, moonDistance, MOON_PARENTS, BUILT_IN_MOONS } from './moons.js';
-import { NEIGHBOURS, AU_PER_LIGHT_YEAR } from './centauri.js';
+import { NEIGHBOURS, AU_PER_LIGHT_YEAR, galacticToMap } from './centauri.js';
 
 /* Same origin as the site: rubin-data is published with GitHub Pages at
    developerkaleb.github.io/rubin-data/, beside developerkaleb.github.io/PortfolioWebPage/.
@@ -527,6 +527,20 @@ export function journeyView(from, via, to, t) {
  * each star) stays a circle, and the AU rings still measure what they cross. */
 export const FLAT = { turn: 0, tilt: 0 };
 export const TILT_3D = 55 * Math.PI / 180;
+/* The camera that looks along a direction of the map's frame (a unit vector, toward the
+   viewer): projector's picture is turned by `turn` and tipped by `tilt`, so the direction
+   out of the picture is (-sin turn sin tilt, -cos turn sin tilt, cos tilt). */
+export function cameraFacing([x, y, z]) {
+    const tilt = Math.acos(Math.max(-1, Math.min(1, z)));
+    if (Math.sin(tilt) < 1e-9) return { turn: 0, tilt };
+    return { turn: Math.atan2(-x, -y), tilt };
+}
+/* "From above the galaxy" (owner, 2026-12-15): looking down from the galaxy's north pole,
+   so its disk lies flat in the picture and it turns clockwise, as the spiral arms are
+   always drawn. The flat map looks down on Earth's orbit instead, about 60 degrees off
+   the galaxy's plane, which squashes the disk to half its width. This comes to a turn of
+   about 90 degrees and a tilt of about 60 (tests/rubin). */
+export const ABOVE_GALAXY = cameraFacing(galacticToMap([0, 0, 1]));
 
 /* A camera's maths, once per drawing: where a point lands in the picture, which way a
    direction points there (direction), and how much a ring in the plane is squashed top

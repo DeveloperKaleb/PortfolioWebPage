@@ -22,7 +22,7 @@
     </script>
     <!-- The phone layout (html.phone) is decided before the page paints, by the sky-photo
          page's head script; data-layout-only keeps its night mode off here. -->
-    <script src="/PortfolioWebPage/rubin/night.js?v=20261214-0955" data-layout-only></script>
+    <script src="/PortfolioWebPage/rubin/night.js?v=20261215-1814" data-layout-only></script>
     <!-- Every module the page's two module scripts import, at any depth, so the browser
          fetches them together instead of finding them a round at a time (they came in
          three rounds). Unstamped, because that is the address an import asks for.
@@ -51,9 +51,11 @@
     <link rel="modulepreload" href="/PortfolioWebPage/js/starview.js" />
     <link rel="modulepreload" href="/PortfolioWebPage/js/notables.js" />
     <link rel="modulepreload" href="/PortfolioWebPage/js/blackholes.js" />
+    <link rel="modulepreload" href="/PortfolioWebPage/js/spiralarms.js" />
+    <link rel="modulepreload" href="/PortfolioWebPage/js/masers.js" />
     <!-- Vendored - see the note in index.html. -->
-    <link href="/PortfolioWebPage/vendor/normalize.css?v=20261214-0955" rel="stylesheet" />
-    <link href="/PortfolioWebPage/style.css?v=20261214-0955" rel="stylesheet" />
+    <link href="/PortfolioWebPage/vendor/normalize.css?v=20261215-1814" rel="stylesheet" />
+    <link href="/PortfolioWebPage/style.css?v=20261215-1814" rel="stylesheet" />
 </head>
 <body>
     <!-- The mountain stream down the left margin and the forest floor down the right,
@@ -235,7 +237,10 @@
                 The black holes, their distances and masses: Gaia Data Release 4 (Gaia Collaboration, Mazeh, Panuzzo et al. 2026,
                 arXiv 2612.04279), each parallax corrected by DR4's tentative bias; first announced, Gaia BH1, El-Badry et al. 2023,
                 MNRAS 518, 1057; Gaia BH2, El-Badry et al. 2023, MNRAS 521, 4323; Gaia BH3, Gaia Collaboration, Panuzzo et al. 2024,
-                A&amp;A 686, L2. The notable stars, most too bright for Gaia,
+                A&amp;A 686, L2. The young stars of the neighborhood: Zari et al. 2021, A&amp;A 650, A112, from Gaia's third
+                release and 2MASS. The spiral arms and their masers: Reid, Menten, Brunthaler et al. 2019, ApJ 885, 131, its
+                table through <a href="https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=J/ApJ/885/131" target="_blank" rel="noopener">VizieR</a>.
+                The notable stars, most too bright for Gaia,
                 are placed from Hipparcos (van Leeuwen 2007) and, where they disagree with it or it has none:
                 Betelgeuse, Joyce et al. 2020 and Harper et al. 2017; Polaris, Bond et al. 2018; Deneb,
                 Schiller &amp; Przybilla 2008; the Pleiades and Hyades, Gaia Collaboration, Babusiaux et al. 2018;
@@ -306,10 +311,10 @@
         </div>
     </dialog>
 
-    <script src="/PortfolioWebPage/scripts/nav.js?v=20261214-0955"></script>
-    <script src="/PortfolioWebPage/scripts/footer.js?v=20261214-0955"></script>
-    <script type="module" blocking="render" src="/PortfolioWebPage/scripts/stream.js?v=20261214-0955"></script>
-    <script src="/PortfolioWebPage/scripts/offline.js?v=20261214-0955"></script>
-    <script type="module" src="./rubin.js?v=20261214-0955"></script>
+    <script src="/PortfolioWebPage/scripts/nav.js?v=20261215-1814"></script>
+    <script src="/PortfolioWebPage/scripts/footer.js?v=20261215-1814"></script>
+    <script type="module" blocking="render" src="/PortfolioWebPage/scripts/stream.js?v=20261215-1814"></script>
+    <script src="/PortfolioWebPage/scripts/offline.js?v=20261215-1814"></script>
+    <script type="module" src="./rubin.js?v=20261215-1814"></script>
 </body>
 </html>

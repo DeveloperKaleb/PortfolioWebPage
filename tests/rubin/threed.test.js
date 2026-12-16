@@ -1,8 +1,9 @@
 import { describe, test, expect } from 'vitest';
 import { centauriOn, places, towardSagA } from '../../js/centauri.js';
 import {
-    initialView, zoomAt, toScreen, ringRadii, glideView, unseenHoles, projector, turnBy, ringStretch, FLAT, TILT_3D,
+    initialView, zoomAt, toScreen, ringRadii, glideView, unseenHoles, projector, turnBy, ringStretch, FLAT, TILT_3D, ABOVE_GALAXY, cameraFacing,
 } from '../../js/rubinview.js';
+import { galacticToMap } from '../../js/centauri.js';
 import { planetsOn } from '../../js/planets.js';
 
 const system = centauriOn(2026.87);
@@ -132,5 +133,32 @@ describe('The planets in 3D', () => {
         const top = Math.max(...mercury.path.map((q) => q.z));
         expect(top).toBeGreaterThan(0.04);
         expect(top).toBeLessThan(0.06);
+    });
+});
+
+describe('From above the galaxy (owner, 2026-12-15)', () => {
+    const view = { cx: 0, cy: 0, cz: 0, scale: 1, sizePx: 750 };
+    test('turns about 90 degrees and tips about 60', () => {
+        expect(ABOVE_GALAXY.turn / deg).toBeCloseTo(90, 0);
+        expect(ABOVE_GALAXY.tilt / deg).toBeCloseTo(60.2, 1);
+    });
+    test("looks straight down the galaxy's north pole: the pole is a point at the middle", () => {
+        const [across, down] = projector(view, ABOVE_GALAXY).direction(...galacticToMap([0, 0, 1]));
+        expect(Math.hypot(across, down)).toBeLessThan(1e-9);
+    });
+    test('the disk lies flat: directions in the plane keep their length, and it turns clockwise', () => {
+        const project = projector(view, ABOVE_GALAXY);
+        for (const l of [0, 50, 90, 140, 200, 300]) {
+            const [a, d] = project.direction(...galacticToMap([Math.cos(l * deg), Math.sin(l * deg), 0]));
+            expect(Math.hypot(a, d)).toBeCloseTo(1, 9);
+        }
+        /* Seen from the north pole, longitude grows anticlockwise, so the galaxy, turning
+           toward longitude 90 at the Sun, turns clockwise. On screen y runs down. */
+        const [a0, d0] = project.direction(...galacticToMap([1, 0, 0]));
+        const [a90, d90] = project.direction(...galacticToMap([0, 1, 0]));
+        expect(a0 * -d90 - -d0 * a90).toBeGreaterThan(0.99);
+    });
+    test('cameraFacing turns the flat map back into itself', () => {
+        expect(cameraFacing([0, 0, 1])).toEqual({ turn: 0, tilt: 0 });
     });
 });

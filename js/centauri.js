@@ -177,14 +177,15 @@ export const PROXIMA_ORBIT = {
     year: 1991.25,
     massSuns: 2.165,
 };
-/* Galactic to equatorial (ICRS): the transpose of the Hipparcos matrix from equatorial to
+/* Galactic to equatorial (ICRS), and on to the map's frame (galacticToMap, exported for
+   the spiral arms, js/spiralarms.js): the transpose of the Hipparcos matrix from equatorial to
    Galactic (ESA 1997, vol. 1, section 1.5.3). */
 const GALACTIC = [
     [-0.0548755604, -0.8734370902, -0.4838350155],
     [0.4941094279, -0.4448296300, 0.7469822445],
     [-0.8676661490, -0.1980763734, 0.4559837762],
 ];
-const galacticToMap = (g) => toEcliptic([0, 1, 2].map((k) => GALACTIC[0][k] * g[0] + GALACTIC[1][k] * g[1] + GALACTIC[2][k] * g[2]));
+export const galacticToMap = (g) => toEcliptic([0, 1, 2].map((k) => GALACTIC[0][k] * g[0] + GALACTIC[1][k] * g[1] + GALACTIC[2][k] * g[2]));
 /* And back: a direction in the map's frame to galactic (x toward the centre, z toward the
    galaxy's north pole), for the Milky Way behind the map (js/milkyway.js). */
 export const mapToGalactic = ([x, y, z]) => {

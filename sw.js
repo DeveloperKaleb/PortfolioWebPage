@@ -13,7 +13,7 @@
  * already caused confusion once. See NOTES.md.
  */
 
-const VERSION = '20261214-0955';
+const VERSION = '20261215-1814';
 const CACHE = `portfolio-${VERSION}`;
 const BASE = '/PortfolioWebPage';
 
@@ -77,6 +77,8 @@ const PRECACHE = [
     `${BASE}/js/starview.js`,
     `${BASE}/js/notables.js`,
     `${BASE}/js/blackholes.js`,
+    `${BASE}/js/spiralarms.js`,
+    `${BASE}/js/masers.js`,
     /* The picture of the sky behind the Solar System map is left to the browser's
        own cache with every other picture (see below). */
 ];

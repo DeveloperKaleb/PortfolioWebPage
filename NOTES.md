@@ -5506,3 +5506,40 @@ about us, so it reaches as far as Gaia's 1% stars do, and takes the black holes 
   `dr4-1pct` and push it there first; then push the site, whose `STARS_ROOT` names
   `/gaia-stars/dr4-1pct`. Pushed the other way round, the map has no stars until the tiles land.
   Keep `dr3-1pct` until the site has run on DR4 for a while; both fit (126 + 264 MB of 1 GB).
+
+### Young stars and spiral arms in the neighborhood (owner, 2026-12-14)
+
+The neighborhood looked like "a blob of light": the 1% stars fill a ball around the Sun,
+and arms are young-star and gas features. Two layers were added, both unpushed until the
+owner says push (young tiles go to gaia-stars as `young-zari2021` first, then the site).
+
+- **Young stars** (`tools/gaiastars/young.mjs`): Zari et al. 2021's OBA "filtered" sample
+  from VizieR's Harvard mirror (J/A+A/650/A112; ESA's TAP was down, GAVO too slow), kept
+  where the d16-d84 spread is under 10% of the distance: 322,678 stars, 2.6 MB of tiles.
+  The neighborhood shows them by default ("Young stars only" in Show; the owner: the
+  default should not show dimmer stars, as truer to life). Drawn as soft uniform dots,
+  no spotlight, every tile in view (`descendPx: 0`). Even so, inside 2,000 pc young stars
+  spread almost evenly: the Sun is in the Local Arm, and Sagittarius and Perseus only
+  start at the rim.
+- **Spiral arms** (`js/spiralarms.js`, `js/masers.js` from `tools/spiralarms/build.mjs`):
+  Reid et al. 2019's log-periodic fits (Table 2, typed in: VizieR has only Table 1) and
+  their 199 masers. A band holds 90% of an arm's regions (1.645 sigma, width growing 42 pc
+  per kpc); solid over the azimuth range of measured masers, hatched with the map's
+  "not yet seen" pattern for EXTEND_DEG (40) beyond. pdftotext scrambles Table 2's
+  columns: read by tangency (Norma 327.5, Sct 306.1, Sgr 285.6) and the text (Outer's
+  kink at 18 degrees); Local's kink is 9, Perseus's 40. Arms are drawn from the
+  neighborhood out, clipped to the place's edge, in the plane through the Sun. Maser
+  arm codes CtN and CrN (not in the paper's legend) are taken as Centaurus and Carina.
+- **The flat view squashes all of it**: it looks down on Earth's orbit, about 60 degrees
+  off the galaxy's plane. Face-on is `&view=3d&turn=90&tilt=60.2`.
+
+### From above the galaxy (owner, 2026-12-15)
+
+A third button beside Flat and 3D, shown only in galactic places (block, neighborhood):
+3D with the camera looking down the galaxy's north pole (`ABOVE_GALAXY` in
+js/rubinview.js, computed by `cameraFacing` from `galacticToMap([0, 0, 1])`: turn 90.0,
+tilt 60.2). Pressed while the camera is within a degree of it; a drag makes it plain 3D
+again. In that view the distance rings lie in the galaxy's plane (circles; in Earth's
+plane they stretched to twice the distance named), the drop lines to Earth's plane are
+left out, and the "Toward SagA" globe shows. `?view=galaxy` opens it. The galactic centre
+comes out to the right: the camera has only turn and tilt, no roll, so up can't be chosen.

@@ -4,6 +4,7 @@
  *
  *   node tools/gaiastars/names.mjs --max-pc 100000
  *   node tools/gaiastars/names.mjs --dr4 --max-pc 100000
+ *   node tools/gaiastars/names.mjs --dir young-zari2021
  *
  * --dr4 names the tiles in out/dr4-<max-pc>pc/: the identifiers below are keyed by DR3
  * source_id, so each DR4 star is looked up by its DR3 match (raw/gaia-dr4-dr3ids.csv.gz).
@@ -26,7 +27,9 @@ import { bestName, namesName, firstRecord, firstName } from '../../js/starnames.
 const here = dirname(fileURLToPath(import.meta.url));
 const arg = (name, fallback) => { const k = process.argv.indexOf(`--${name}`); return k < 0 ? fallback : process.argv[k + 1]; };
 const dr4 = process.argv.includes('--dr4');
-const out = join(here, 'out', `${dr4 ? 'dr4-' : ''}${Number(arg('max-pc', 100000))}pc`);
+/* --dir names another folder of out/, keyed by DR3 source_id like the 1% set (the young stars,
+   tools/gaiastars/young.mjs). */
+const out = join(here, 'out', arg('dir', null) ?? `${dr4 ? 'dr4-' : ''}${Number(arg('max-pc', 100000))}pc`);
 const raw = join(here, 'raw', 'names');
 
 const hd = new Map();
