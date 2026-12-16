@@ -407,8 +407,13 @@ export function initialView(radiusAU, sizePx, [homeX, homeY, homeZ = 0] = [0, 0]
 export const toScreen = (view, x, y) => [view.sizePx / 2 + (x - view.cx) * view.scale, view.sizePx / 2 - (y - view.cy) * view.scale];
 export const toWorld = (view, sx, sy) => [view.cx + (sx - view.sizePx / 2) / view.scale, view.cy - (sy - view.sizePx / 2) / view.scale];
 
+/* How far out a view may zoom, as a fraction of its fitted scale: 1, the place's whole
+   view, unless the view says otherwise (minZoom). Photo view lets the reader zoom out past
+   the galactic street until the photo's farthest measured star is in the picture (owner,
+   2026-12-15). */
+export const minZoomOf = (view) => Math.min(1, view.minZoom ?? 1);
 const clampView = (view) => {
-    const scale = Math.min(view.fitScale * maxZoomOf(view), Math.max(view.fitScale, view.scale));
+    const scale = Math.min(view.fitScale * maxZoomOf(view), Math.max(view.fitScale * minZoomOf(view), view.scale));
     /* The centre stays where there is something to see: within the fitted radius of home. */
     const limit = view.radiusAU;
     const near = (value, home) => Math.max(home - limit, Math.min(home + limit, value));
@@ -418,7 +423,7 @@ const clampView = (view) => {
 /* Zoom by a factor, keeping the point under the anchor (AU) where it is on screen. At
    the widest it re-centres on its home, so zooming out always comes home. */
 export function zoomAt(view, factor, anchor = [view.cx, view.cy]) {
-    const scale = Math.min(view.fitScale * maxZoomOf(view), Math.max(view.fitScale, view.scale * factor));
+    const scale = Math.min(view.fitScale * maxZoomOf(view), Math.max(view.fitScale * minZoomOf(view), view.scale * factor));
     const k = view.scale / scale;
     const next = clampView({ ...view, scale, cx: anchor[0] - (anchor[0] - view.cx) * k, cy: anchor[1] - (anchor[1] - view.cy) * k });
     return scale <= view.fitScale ? { ...next, cx: view.homeX ?? 0, cy: view.homeY ?? 0, cz: view.homeZ ?? 0 } : next;

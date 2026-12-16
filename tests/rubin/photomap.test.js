@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { parsePhoto, distanceOf, photoStars, photoPlace, photoWay, sideOnCamera, photoWords, PHOTO_MAX, PLACED_SNR, PHOTO_VIEW_PLACE, lockedRow, lockWords, towardLines } from '../../js/photomap.js';
+import { parsePhoto, distanceOf, photoStars, photoPlace, photoWay, sideOnCamera, photoWords, PHOTO_MAX, PLACED_SNR, PHOTO_VIEW_PLACE, lockedRow, lockWords, towardLines, towardLabel, photoList } from '../../js/photomap.js';
 import { photoLink, PHOTO_LINK_MAX, MAP_PAGE } from '../../js/skyphoto.js';
 import { DISTANCES } from '../../js/skydistances.js';
 import { STARS, STAR_COUNT } from '../../js/skystars.js';
@@ -135,6 +135,7 @@ describe('photo view: locked on the galactic street about the Sun (owner, 2026-1
         expect(STREET_PC * 3.261564).toBeCloseTo(15.8, 1);
         expect(lockWords()).toContain('within 15.8 light years');
         expect(lockWords()).toContain('Unlock map');
+        expect(lockWords()).toContain('zooming out goes on past the street');
     });
 
     test('a hover row no longer promises to centre the map, but keeps what a click still does', () => {
@@ -173,5 +174,37 @@ describe("photo view's globe for the stars the picture cannot show (owner, 2026-
         const stars = photoStars(ORION);
         expect(photoWords(stars, STREET_PC, { globes: true }).join(' ')).toMatch(/the yellow globe at the foot of the map points/);
         expect(photoWords(stars, STREET_PC).join(' ')).not.toMatch(/globe|dashed/);
+    });
+});
+
+describe('the short globe label (owner, 2026-12-15)', () => {
+    test('names the stars while they fit on one line', () => {
+        expect(towardLabel(['Rigel'])).toEqual(['Toward Rigel']);
+        expect(towardLabel(['Rigel', 'Saiph'])).toEqual(['Toward Rigel and Saiph']);
+    });
+    test('else says how many', () => {
+        expect(towardLabel(['Canopus', 'Capella', 'Rigel', 'Betelgeuse'])).toEqual(['Toward 4 of your stars']);
+        expect(towardLabel(['Betelgeuse', 'Aldebaran'], 20)).toEqual(['Toward 2 of your stars']);
+    });
+});
+
+describe('the list of the photo\'s stars under the map (owner, 2026-12-15)', () => {
+    const stars = [
+        { hip: 3, name: 'Rigel', v: 0.1, pc: 264 },
+        { hip: 1, name: 'Sirius', v: -1.4, pc: 2.64 },
+        { hip: 4, name: 'Alnilam', v: 1.7, atLeastPc: 400 },
+        { hip: 2, name: 'Wezen', v: 1.8, pc: 490 },
+    ];
+    test('nearest first, those with no distance last', () => {
+        expect(photoList(stars, 1000).map((r) => r.star.name)).toEqual(['Sirius', 'Rigel', 'Wezen', 'Alnilam']);
+    });
+    test('says where each stands', () => {
+        const rows = photoList(stars, 300, { seen: (s) => s.hip === 1, zoomOutHelps: true });
+        expect(rows.map((r) => r.state)).toEqual(['shown', 'out', 'past', 'far']);
+        expect(rows[0].text).toBe('8.6 light years, on the map');
+        expect(rows[1].text).toBe('860 light years: zoom out to see it');
+        expect(rows[2].text).toBe("1,600 light years, past this map's edge");
+        expect(rows[3].text).toBe('too far for Hipparcos to measure well: at least 1,300 light years');
+        expect(photoList(stars, 300, { zoomOutHelps: false })[1].text).toBe('860 light years: turned out of the picture');
     });
 });

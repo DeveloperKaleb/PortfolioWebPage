@@ -3,7 +3,7 @@ import { mapSizeFor, MAP_WIDTH, PHONE_MAP_GUTTER } from '../../js/rubinview.js';
 import { planetsOn, planetElements, VALID_UNTIL_JD } from '../../js/planets.js';
 import { jdFromDate } from '../../js/orbit.js';
 import {
-    initialView, zoomAt, panBy, toScreen, toWorld, zoomLevel, ringSpacing, MAP_ZOOM,
+    initialView, zoomAt, panBy, toScreen, toWorld, zoomLevel, ringSpacing, MAP_ZOOM, minZoomOf,
 } from '../../js/rubinview.js';
 
 /* JPL Horizons, heliocentric ecliptic longitude, latitude and distance on 2026-10-02
@@ -118,5 +118,24 @@ describe('Map size', () => {
     });
     test("the phone view's map runs edge to edge", () => {
         expect(mapSizeFor(390, PHONE_MAP_GUTTER)).toBe(390);
+    });
+});
+
+describe('zooming out past the whole view (photo view, owner 2026-12-15)', () => {
+    const street = initialView(1e6, 750);
+    test('a view stops at its whole view unless it says how much further', () => {
+        expect(zoomLevel(zoomAt(street, 1 / 8))).toBe(1);
+        expect(minZoomOf(street)).toBe(1);
+    });
+    test('with minZoom it goes that far out and no further, the Sun kept in the middle', () => {
+        const wide = { ...street, minZoom: 1 / 100 };
+        let view = wide;
+        for (let k = 0; k < 10; k++) view = zoomAt(view, 1 / 2, [3e5, 2e5]);
+        expect(zoomLevel(view)).toBeCloseTo(1 / 100, 10);
+        expect([view.cx, view.cy]).toEqual([0, 0]);
+        expect(zoomLevel(zoomAt(view, 2))).toBeCloseTo(1 / 50, 10);
+    });
+    test('never asks for less than the whole view', () => {
+        expect(minZoomOf({ ...street, minZoom: 3 })).toBe(1);
     });
 });

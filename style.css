@@ -2265,6 +2265,40 @@ main.rubin {
 .rubin-photo-note .rubin-photo-lead {
     color: #dde36f;                         /* RUBIN_COLORS.watch */
 }
+/* The photo's stars, listed under the map (owner, 2026-12-15): two columns where there is
+   room, each name a button that finds the star on the map. */
+.rubin-photo-list {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    columns: 2 260px;
+    column-gap: 24px;
+}
+.rubin-photo-item {
+    break-inside: avoid;
+    margin: 0 0 4px;
+    line-height: 1.35;
+}
+.rubin-photo-name {
+    font: inherit;
+    font-weight: bold;
+    color: #dde36f;                         /* RUBIN_COLORS.watch */
+}
+button.rubin-photo-name {
+    background: none;
+    border: 0;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+button.rubin-photo-name[aria-pressed="true"] {
+    text-decoration-style: double;
+}
+.rubin-photo-item.is-far .rubin-photo-name,
+.rubin-photo-item.is-past .rubin-photo-name {
+    color: #b8bc93;                         /* RUBIN_COLORS.muted */
+}
 .rubin-photo-buttons {
     display: flex;
     flex-wrap: wrap;

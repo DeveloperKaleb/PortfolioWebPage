@@ -13,7 +13,7 @@
 import {
     DIGEST_URL, CHANGES_URL, SPACECRAFT_URL, FILTER_FROM, matchesQuery, initialView, zoomAt, panBy, toWorld, ringRadii, ringLabel, ringLabelSpot, glideView, journeyView, unseenHoles,
     projector, FLAT, TILT_3D, ABOVE_GALAXY, turnBy, ringStretch, orbitOnMap, centredOn, atHome,
-    zoomLevel, MAP_ZOOM, maxZoomOf, mapSizeFor, PHONE_MAP_GUTTER, fullScreenSizeFor, resizedView, PLANET_DRAW_PX, PLANET_LABEL_PX, MOON_DRAW_PX, planeText, summary, sections, displayName, sizeOf, flagsOf,
+    zoomLevel, MAP_ZOOM, maxZoomOf, minZoomOf, mapSizeFor, PHONE_MAP_GUTTER, fullScreenSizeFor, resizedView, PLANET_DRAW_PX, PLANET_LABEL_PX, MOON_DRAW_PX, planeText, summary, sections, displayName, sizeOf, flagsOf,
     whyWatched, changeLines, chartData, mapData, percent, kilometres, au, longDate, CHART_RANGE, discoveryText,
     rubinStatus, brightnessText, crossCheckText, offsetText, KIND_LABEL, properName, placeLabels, LABEL, PHONE_LABEL, nasaImages, knownRow, knownWorlds, isKnownShape,
     sizeRange, STAR_SIZES, sizeLineup, lineupText, lineupSubjects, LINEUP_PX,
@@ -857,7 +857,13 @@ function drawMap(digest) {
        middle, and each place is fitted to its bodies' true distances. */
     let threeD = false;
     let cam = FLAT;
-    const homeView = (p) => initialView(threeD ? p.radius3D : p.radiusAU, SIZE, [p.cx, p.cy, p.cz]);
+    /* In photo view, how far from the Sun its farthest measured star is (AU), so the map
+       may zoom out that far past the street (owner, 2026-12-15); 0 otherwise. */
+    let photoReachAU = 0;
+    const homeView = (p) => {
+        const home = initialView(threeD ? p.radius3D : p.radiusAU, SIZE, [p.cx, p.cy, p.cz]);
+        return photoReachAU > home.radiusAU ? { ...home, minZoom: home.radiusAU / photoReachAU } : home;
+    };
     let place = PLACES.sun;
     /* The animation frame of a journey under way, or 0, and how to finish it at once. */
     let travelling = 0;
@@ -1007,6 +1013,10 @@ function drawMap(digest) {
     let stars = null;
     /* The star of Gaia's picked, if one is: { rows, at, pc } (pick, in starLayer). */
     let pickedStar = null;
+    /* The photo star picked from the list under the map (its hip), shown ringed and named. */
+    let photoPicked = null;
+    /* Which of the photo's placed stars the last drawing showed, by hip. */
+    let photoSeen = new Set();
     /* A sky photo's named stars (owner, 2026-11-30), from the sky-photo page's link
        (?photo=; js/photomap.js, loaded only then): { stars }, or null. */
     let photo = null;
@@ -1726,18 +1736,18 @@ function drawMap(digest) {
            Its arrow points the average of their directions from here (photoWay), so as one
            comes into view it leaves the list and the arrow moves; its label names them all. */
         if (photo && locked && photoModule) {
-            const edgeAU = (place.starsPc ?? place.radiusAU / AU_PER_PARSEC) * AU_PER_PARSEC;
+            const edgeAU = photoEdgePc() * AU_PER_PARSEC;
             const unseen = photo.stars.filter((s) => {
                 if (!(s.pc && s.pc * AU_PER_PARSEC <= edgeAU)) return true;
                 const [x, y] = at3(...s.at.map((c) => c * AU_PER_PARSEC));
                 return !(x > 0 && x < SIZE && y > 0 && y < SIZE);
             });
             if (unseen.length) {
-                arrow(48, SIZE - 52, photoModule.photoWay(unseen), photoModule.towardLines(unseen.map((s) => s.name), SIZE >= 600 ? 30 : 20), unseen.map((s) => [
+                arrow(48, SIZE - 52, photoModule.photoWay(unseen), photoModule.towardLabel(unseen.map((s) => s.name), SIZE >= 600 ? 30 : 20), [['Every star of your photo', 'is listed under the map'], ...unseen.map((s) => [
                     s.name,
                     s.pc ? (s.pc * AU_PER_PARSEC > edgeAU ? `${lightYearsText(s.pc)} from the Sun, past this map's edge` : `${lightYearsText(s.pc)} from the Sun, out of the picture`)
                         : s.atLeastPc ? `too far for Hipparcos to measure well: at least ${lightYearsText(s.atLeastPc)}` : 'too far for Hipparcos to measure',
-                ]), { color: C.watch });
+                ])], { color: C.watch });
             }
         }
         /* The selected star's own street: each of its stars marked as ours are, named by
@@ -1788,38 +1798,45 @@ function drawMap(digest) {
            lies shows. A star past the map's edge, or too far for Hipparcos to measure well,
            is not drawn (never a guessed point): in photo view a globe points its way. */
         if (photo) {
-            const edgeAU = (place.starsPc ?? place.radiusAU / AU_PER_PARSEC) * AU_PER_PARSEC;
+            const edgeAU = photoEdgePc() * AU_PER_PARSEC;
             const lines = [];
             const marks = [];
+            photoSeen = new Set();
             for (const s of photo.stars) {
                 const rows = [[s.name, 'in your photo']];
                 if (s.pc && s.pc * AU_PER_PARSEC <= edgeAU) {
                     const body = { x: s.at[0] * AU_PER_PARSEC, y: s.at[1] * AU_PER_PARSEC, z: s.at[2] * AU_PER_PARSEC };
                     const [x, y] = at3(body.x, body.y, body.z);
-                    lines.push(svg('line', { x1: sx, y1: sy, x2: x, y2: y, stroke: C.muted, 'stroke-width': 1, opacity: 0.6, 'pointer-events': 'none' }));
+                    /* A star out of the picture gets no line either: the globe points its way. */
                     if (x < -20 || x > SIZE + 20 || y < -20 || y > SIZE + 20) continue;
+                    lines.push(svg('line', { x1: sx, y1: sy, x2: x, y2: y, stroke: C.muted, 'stroke-width': 1, opacity: 0.6, 'pointer-events': 'none' }));
+                    if (x > 0 && x < SIZE && y > 0 && y < SIZE) photoSeen.add(s.hip);
+                    const chosen = photoPicked === s.hip;
                     rows.push([lightYearsText(s.pc), 'from the Sun: its light left it that many years ago'], (s.source ? ['Distance from', s.source] : [s.errorPct < 1 ? 'Measured to better than 1%' : `Measured to within ${s.errorPct}%`, 'by Hipparcos (van Leeuwen 2007)']), ['Click to centre the map on it']);
-                    const g = svg('g', { class: 'rubin-mark rubin-mark-pickable' });
+                    const g = svg('g', { class: `rubin-mark rubin-mark-pickable${chosen ? ' is-selected' : ''}` });
                     g.append(svg('circle', { cx: x, cy: y, r: 12, fill: 'transparent' }));
                     const r = markPxOf(s.absV);
                     g.append(svg('circle', { cx: x, cy: y, r: r + 4.5, fill: 'none', stroke: C.watch, 'stroke-width': 2 }));
+                    if (chosen) g.append(svg('circle', { cx: x, cy: y, r: r + 9, fill: 'none', stroke: C.watch, 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }));
                     g.append(svg('circle', { cx: x, cy: y, r, fill: C.text, stroke: C.space, 'stroke-width': 2 }));
                     attachDetails(g, rows);
                     g.setAttribute('role', 'button');
                     const pick = () => {
                         hideTooltip();
                         pickedStar = { rows: rows.slice(0, -1), at: body, pc: s.pc, name: s.name };
-                        centreOn(body);
+                        /* Locked, the map stays put: the star is marked as picked instead. */
+                        if (locked) { photoPicked = photoPicked === s.hip ? null : s.hip; render(); } else centreOn(body);
                     };
                     g.addEventListener('click', pick);
                     g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
                     g.addEventListener('dblclick', (e) => e.stopPropagation());
                     marks.push(g);
-                    labels.push({ x, y, text: s.name, rank: -s.v });
+                    labels.push({ x, y, text: s.name, rank: chosen ? Infinity : -s.v });
                 }
             }
             parts.push(...lines, ...marks);
         }
+        if (photo) updatePhotoList();
         /* The star of Gaia's picked: a ring about it, named by its distance, its details on
            hover; a click lets it go. Only where Gaia's stars are drawn. */
         if (pickedStar && starsOut() && pickedStar.pc <= starsOut()) {
@@ -1976,9 +1993,9 @@ function drawMap(digest) {
         const whole = place.id === 'sun' ? 'Whole map' : 'whole view';
         readout.textContent = travelling ? `Travelling to ${place.name}` : `${where}${level < 1.05 ? whole : `${level < 10 ? level.toFixed(1) : Math.round(level).toLocaleString('en-US')}× zoom`}`;
         zoomIn.disabled = Boolean(travelling) || level >= maxZoomOf(view) - 0.01;
-        zoomOut.disabled = Boolean(travelling) || level <= 1.0001;
+        zoomOut.disabled = Boolean(travelling) || level <= minZoomOf(view) + 0.0001;
         /* A pick can move the whole map off its middle, so it can be put back. */
-        reset.disabled = Boolean(travelling) || (level <= 1.0001 && atHome(view));
+        reset.disabled = Boolean(travelling) || (Math.abs(level - 1) <= 0.0001 && atHome(view));
         flatButton.disabled = threeDButton.disabled = galaxyButton.disabled = Boolean(travelling);
         /* At the whole map a finger drag scrolls the page; zoomed in, it moves the map. In 3D
            it always turns the map, and in full screen, with no page to scroll, every drag
@@ -2794,7 +2811,42 @@ function drawMap(digest) {
     const unlockNoteButton = el('button', { type: 'button', class: 'rubin-tool' }, 'Unlock map');
     const clearPhoto = el('button', { type: 'button', class: 'rubin-tool' }, "Clear the photo's stars");
     /* The words under the map, for wherever it is: the photo's stars against this place's edge. */
-    const photoEdgePc = () => place.starsPc ?? place.radiusAU / AU_PER_PARSEC;
+    /* How far the photo's stars are drawn: the place's edge, or, locked, as far as photo
+       view lets the map zoom out. */
+    function photoEdgePc() { return Math.max(place.starsPc ?? place.radiusAU / AU_PER_PARSEC, locked ? photoReachAU / AU_PER_PARSEC : 0); }
+    /* Every star of the photo under the map (owner, 2026-12-15), nearest first, each with
+       where it stands now: on the map, out of the picture, past the edge, or too far to
+       measure. Kept up to date as the map turns and zooms (updatePhotoList, from render).
+       In photo view a star's name zooms out until it is in the picture, if need be, and
+       marks it; unlocked, it centres the map on it. */
+    const photoListBox = el('ol', { class: 'rubin-photo-list', 'aria-label': "Your photo's stars" });
+    function updatePhotoList() {
+        if (!photo || !photoModule || photoNote.hidden) return;
+        const rows = photoModule.photoList(photo.stars, photoEdgePc(), {
+            seen: (s) => photoSeen.has(s.hip),
+            zoomOutHelps: zoomLevel(view) > (locked ? minZoomOf(view) : 1) + 0.0001,
+        });
+        photoListBox.replaceChildren(...rows.map(({ star, state, text }) => {
+            const item = el('li', { class: `rubin-photo-item is-${state}` });
+            const name = state === 'far' || state === 'past'
+                ? el('span', { class: 'rubin-photo-name' }, star.name)
+                : el('button', { type: 'button', class: 'rubin-photo-name', 'aria-pressed': String(photoPicked === star.hip) }, star.name);
+            if (name.tagName === 'BUTTON') name.addEventListener('click', () => showPhotoStar(star));
+            item.append(name, el('span', { class: 'rubin-photo-state' }, ` ${text}`));
+            return item;
+        }));
+    }
+    function showPhotoStar(star) {
+        const body = { x: star.at[0] * AU_PER_PARSEC, y: star.at[1] * AU_PER_PARSEC, z: star.at[2] * AU_PER_PARSEC };
+        if (!locked) { pickedStar = null; centreOn(body); return; }
+        photoPicked = photoPicked === star.hip && photoSeen.has(star.hip) ? null : star.hip;
+        /* Out of the picture: zoom out about the Sun until it is in, with room for its name. */
+        if (photoPicked && !photoSeen.has(star.hip)) {
+            const want = (SIZE / 2 - 60) / (star.pc * AU_PER_PARSEC);
+            if (want < view.scale) { setView(zoomAt(view, want / view.scale, [0, 0])); return; }
+        }
+        render();
+    }
     const showPhotoNote = () => {
         if (!photo || !photoModule) { photoNote.hidden = true; return; }
         const words = photoModule.photoWords(photo.stars, photoEdgePc(), { globes: locked });
@@ -2803,15 +2855,23 @@ function drawMap(digest) {
         photoNote.replaceChildren(
             ...(locked ? [el('p', { class: 'rubin-note rubin-photo-lead' }, photoModule.lockWords())] : []),
             ...words.map((t) => el('p', { class: 'rubin-note' }, t)),
+            el('p', { class: 'rubin-note rubin-photo-list-head' }, locked ? "Your photo's stars, nearest first. Pick a name to find it on the map." : "Your photo's stars, nearest first. Pick a name to centre the map on it."),
+            photoListBox,
             buttons,
         );
         photoNote.hidden = false;
+        updatePhotoList();
     };
     /* Everything that takes the map elsewhere waits while locked; turning, zooming, Flat and
        3D, Whole view, Show and full screen stay. */
     const travelControls = () => [homeButton, nearestButton, blockButton, hoodButton, goInput, filter.box.querySelector('button'), placesToggle].filter(Boolean);
     function photoLock(on) {
         locked = on;
+        /* Farthest measured star, a tenth more for room, at most the neighborhood's edge. */
+        const farPc = Math.max(0, ...(photo?.stars ?? []).filter((s) => s.pc).map((s) => s.pc));
+        photoReachAU = on ? Math.min(farPc * 1.1, NEIGHBORHOOD_PC) * AU_PER_PARSEC : 0;
+        /* Unlocked, the street's whole view is the widest again. */
+        view = on ? { ...view, minZoom: homeView(place).minZoom } : zoomAt({ ...view, minZoom: 1 }, 1);
         stage.classList.toggle('is-photo-locked', on);
         lockBadge.hidden = !on;
         for (const control of travelControls()) control.disabled = on;
@@ -2829,6 +2889,7 @@ function drawMap(digest) {
         place = PLACES[photoModule.PHOTO_VIEW_PLACE];
         focus = null;
         pickedStar = null;
+        photoPicked = null;
         threeD = true;
         cam = photoModule.sideOnCamera(photoModule.photoWay(photo.stars), TILT_3D);
         view = homeView(place);

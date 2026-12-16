@@ -164,7 +164,7 @@ export function lockedRow(row) {
 /** The words above the photo's own, in photo view: what the lock is and how to leave it.
     The street is every system within a million AU; its view reaches a little past that. */
 export function lockWords() {
-    return `Photo view: the map is held on the galactic street, every star within ${Number((STREET_PC * LY_PER_PARSEC).toFixed(1))} light years, with the Sun in the middle. Turn it and zoom it as you like; picking a star shows it without moving the map. "Unlock map" frees it to go anywhere.`;
+    return `Photo view: the map is held on the galactic street, every star within ${Number((STREET_PC * LY_PER_PARSEC).toFixed(1))} light years, with the Sun in the middle. Turn it and zoom it as you like: zooming out goes on past the street until every star of your photo with a measured distance is in view. Picking a star shows it without moving the map. "Unlock map" frees it to go anywhere.`;
 }
 
 /** Photo view's globe (owner, 2026-12-11), for the photo's stars the picture cannot show:
@@ -183,6 +183,33 @@ export function towardLines(names, width = 18) {
 }
 
 const lightYears = (pc) => Number((pc * LY_PER_PARSEC).toPrecision(2)).toLocaleString('en-US');
+
+/** Photo view's globe label, short (owner, 2026-12-15: the list of names crowded the
+    map's side): the names themselves while they fit in one line of width characters,
+    else how many, since every star is listed under the map. */
+export function towardLabel(names, width = 30) {
+    const named = `Toward ${list(names)}`;
+    return named.length <= width ? [named] : [`Toward ${names.length} of your stars`];
+}
+
+/** Each of the photo's stars, for the list under the map (owner, 2026-12-15): nearest
+    first, those with no distance last, each with where it stands on the map now. seen
+    says whether a placed star is in the picture; zoomOutHelps whether zooming out
+    further is possible. */
+export function photoList(stars, edgePc, { seen = () => false, zoomOutHelps = false } = {}) {
+    const order = [...stars].sort((a, b) => (a.pc ?? Infinity) - (b.pc ?? Infinity) || a.v - b.v);
+    return order.map((s) => {
+        if (!s.pc) {
+            return { star: s, state: 'far', text: s.atLeastPc ? `too far for Hipparcos to measure well: at least ${lightYears(s.atLeastPc)} light years` : 'too far for Hipparcos to measure' };
+        }
+        const ly = `${lightYears(s.pc)} light years`;
+        if (s.pc > edgePc) return { star: s, state: 'past', text: `${ly}, past this map's edge` };
+        if (seen(s)) return { star: s, state: 'shown', text: `${ly}, on the map` };
+        return zoomOutHelps
+            ? { star: s, state: 'out', text: `${ly}: zoom out to see it` }
+            : { star: s, state: 'out', text: `${ly}: turned out of the picture` };
+    });
+}
 const list = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 
 /** The words under the map: what it shows, the nearest and farthest, how long their light

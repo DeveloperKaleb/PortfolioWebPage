@@ -5543,3 +5543,23 @@ again. In that view the distance rings lie in the galaxy's plane (circles; in Ea
 plane they stretched to twice the distance named), the drop lines to Earth's plane are
 left out, and the "Toward SagA" globe shows. `?view=galaxy` opens it. The galactic centre
 comes out to the right: the camera has only turn and tilt, no roll, so up can't be chosen.
+
+### Photo view zooms out past the street (owner, 2026-12-15)
+
+Locked photo view used to stop at the galactic street's whole view (15.8 light years),
+so most of a photo's stars sat in the "Toward" globe. Now a view may carry `minZoom`
+(`minZoomOf` in js/rubinview.js; 1 unless set): photo view sets it so the map zooms out
+until the photo's farthest measured star (plus a tenth, at most 2,000 pc) is in the
+picture, and its stars are drawn out to there (`photoEdgePc`). Stars join the map as
+they come into view and leave the globe. Unlocking puts the street's usual limit back.
+
+### The photo's stars listed under the map (owner, 2026-12-15)
+
+A big photo's names crowded the map's side in the "Toward" globe's label. Now the
+globe says "Toward N of your stars" unless its names fit one line (`towardLabel`), and
+every star of the photo is listed under the map (`photoList` in js/photomap.js),
+nearest first, with where it stands as the map turns and zooms: on the map, zoom out to
+see it, turned out of the picture, past this map's edge, or too far to measure. Locked,
+a name zooms out about the Sun until its star is in, and marks it (dashed ring, named
+first); unlocked, it centres the map on it. Lines from the Sun are drawn only to stars in
+the picture: with the wider zoom, lines to every star off the picture fanned off the map.
