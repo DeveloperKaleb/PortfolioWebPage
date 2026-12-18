@@ -11,7 +11,7 @@
  * and steadiness shown live; night mode (rubin/night.js) turns the page red after dusk. */
 import { toGray, fitSize, photoStats, findStars, judgeSky, readExif, lensTip, NOT_SKY, nextExposure, shotLog, meanBrightness, REASONS, REPORT_TO, REPORT_SUBJECT, reportBody, reportContents, fitForEmail, reportLink, stretchForDisplay, maxFilter, saveCaption, SAVE_CAPTION, placeLabels, photoLink } from '/PortfolioWebPage/js/skyphoto.js';
 import { aimedTurn, cameraAltitude, turnRate, steadiness, frameTurn, addAligned, frameRate, keepFrame } from '/PortfolioWebPage/js/skyaim.js';
-import { jdFromDate } from '/PortfolioWebPage/js/orbit.js';
+import { jdFromDate, dateFromJd } from '/PortfolioWebPage/js/orbit.js';
 
 const input = document.getElementById('skyphoto-file');
 const status = document.getElementById('skyphoto-status');
@@ -359,7 +359,7 @@ function savedPicture() {
     const out = document.createElement('canvas');
     const octx = out.getContext('2d');
     octx.font = `${size}px system-ui, sans-serif`;
-    const when = new Date((jd - 2440587.5) * 86400000);
+    const when = dateFromJd(jd);
     const lines = saveCaption({ when, centre, matches, unsure }).flatMap((t) => wrap(octx, t, width - 2 * margin));
     const band = lines.length * size * 1.35 + 2 * margin;
     out.width = width;

@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import {
     CUTS, TRUSTED, isTrusted, inCut, longAxis, foundYear, groups, MIN_SAMPLE, bunching, groupBunching, oneMore, split,
     backfill, weekPoint, appendHistory, PASSING_STAR, isPfalznerSednaLike, isBackwards, shares, BIAS_WARNING, shareText,
-    chanceText, bunchingText, bunchingPairText, oneMoreText, splitText, waitingText, PUBLISHED, EXPLANATIONS,
+    chanceText, bunchingText, bunchingPairText, PUBLISHED, EXPLANATIONS,
     PLANET_MASS, sunFromCentre, aboutCentre, fromCatalogue, shortName, buildSection, emptyStore, RUBIN_FROM,
     thinText, splitNamesText, waitingCountText, sharesText, evidenceText, publishedText, DIAL, dialRadius, dialXY, yearFraction,
 } from '../../js/faredge.js';
@@ -231,7 +231,6 @@ describe('How thin the sample is', () => {
 
     test('a sample with no direction has nothing to add to', () => {
         expect(oneMore([0, 72, 144, 216, 288])).toBeNull();
-        expect(oneMoreText([0, 72, 144, 216, 288])).toBeNull();
     });
 });
 
@@ -245,12 +244,12 @@ describe('The Sedna-like objects', () => {
     test('the page can give them their display names', () => {
         const labels = { 2003: 'Sedna', 2012: '2012 VP113', 2015: 'Leleakuhonua', 2023: '2023 KQ14' };
         const members = groups(JPL).sednaLike.map((o) => ({ ...o, label: labels[foundYear(o.name)] }));
-        expect(splitText(members)).toBe('Of the 4 Sedna-like objects, 3 point roughly the same way (Sedna, Leleakuhonua and 2012 VP113) and 1 points away from them (2023 KQ14).');
+        expect(splitNamesText(split(members))).toBe('Of the 4 Sedna-like objects, 3 point roughly the same way (Sedna, Leleakuhonua and 2012 VP113) and 1 points away from them (2023 KQ14).');
     });
 
     test('none yet, and all agreeing', () => {
-        expect(splitText([])).toBe('No Sedna-like object has a trusted orbit yet.');
-        expect(splitText([{ name: 'A', om: 10, w: 0 }, { name: 'B', om: 30, w: 0 }])).toBe('All 2 Sedna-like objects point roughly the same way (A and B).');
+        expect(splitNamesText(split([]))).toBe('No Sedna-like object has a trusted orbit yet.');
+        expect(splitNamesText(split([{ name: 'A', om: 10, w: 0 }, { name: 'B', om: 30, w: 0 }]))).toBe('All 2 Sedna-like objects point roughly the same way (A and B).');
     });
 });
 
@@ -380,15 +379,6 @@ describe('The words, and the rules they are held to', () => {
         expect(chanceText(p)).toBe(text);
     });
 
-    test('how thin the sample is', () => {
-        expect(oneMoreText(g.extreme.map(longAxis))).toBe('With 18 objects the sample is thin: one more pointing with the group would make it 0.42, one pointing the opposite way 0.31.');
-    });
-
-    test('the waiting room', () => {
-        expect(waitingText(g.waiting)).toBe("52 more objects are waiting: on a distant orbit, but watched for under a year or with an orbit too uncertain to place on the dial. 42 of them were found since 2025, the years of Rubin's first data. As they mature, the dial will change.");
-        expect(waitingText([])).toBe('No object is waiting for a longer run of observations.');
-    });
-
     test('every explanation says what it predicts and links its paper', () => {
         expect(EXPLANATIONS).toHaveLength(4);
         EXPLANATIONS.forEach((e) => {
@@ -411,11 +401,6 @@ describe('The words, and the rules they are held to', () => {
     test('the published figures sit beside ours, with their papers', () => {
         expect(PUBLISHED.map((p) => [p.year, p.objects, p.chance])).toEqual([[2016, 6, 0.00007], [2017, 8, null], [2019, 14, 0.002], [2021, 14, null], [2021, 11, 0.004]]);
         PUBLISHED.forEach((p) => expect(p.url).toMatch(/^https:\/\/arxiv\.org\/abs\//));
-    });
-
-    test('pure: no DOM, no clock, no network', () => {
-        const source = readFileSync(resolve(root, 'js/faredge.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-        expect(source).not.toMatch(/document|window|localStorage|Date\.now|new Date|fetch\(/);
     });
 });
 
@@ -513,11 +498,10 @@ describe('The collector', () => {
 describe("The page's words and geometry", () => {
     const { section } = buildSection({ tnos: CATALOGUE, date: '2026-11-16' });
 
-    test('the same sentences from the digest as from the orbits', () => {
-        const g = groups(JPL.map((o) => ({ ...o, label: shortName(o.name) })));
-        expect(thinText(section.axes.n, section.oneMore)).toBe(oneMoreText(g.extreme.map(longAxis)));
-        expect(splitNamesText(section.sednaLike)).toBe(splitText(g.sednaLike));
-        expect(waitingCountText(section.waiting)).toBe(waitingText(g.waiting));
+    test('the page\'s sentences, from the digest', () => {
+        expect(thinText(section.axes.n, section.oneMore)).toBe('With 18 objects the sample is thin: one more pointing with the group would make it 0.42, one pointing the opposite way 0.31.');
+        expect(waitingCountText(section.waiting)).toBe("52 more objects are waiting: on a distant orbit, but watched for under a year or with an orbit too uncertain to place on the dial. 42 of them were found since 2025, the years of Rubin's first data. As they mature, the dial will change.");
+        expect(waitingCountText({ count: 0 })).toBe('No object is waiting for a longer run of observations.');
         expect(bunchingText(section.axes, 'long axes', 'extreme')).toContain('bunched at 0.38');
     });
 

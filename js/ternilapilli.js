@@ -32,6 +32,7 @@ import {
     emptyPassTally,
     recordPassOutcome,
     playerNumberOf,
+    pick,
 } from './tictactoe.js';
 
 export { LINES, MARKS, STATUS, OPPONENTS, ACCURACY, otherMark, pickOpponent, emptyTally, emptyPassTally, playerNumberOf };
@@ -170,8 +171,6 @@ export const movesFrom = (game, from) =>
     legalMoves(game.board, game.turn).filter((move) => move.from === from).map((move) => move.to);
 
 /* --- The opponents --- */
-
-const pick = (options, random) => options[Math.floor(random() * options.length)];
 
 const WIN = 'win';
 const LOSS = 'loss';

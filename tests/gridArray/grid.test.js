@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest';
 // Import the actual production logic
-import { generateGridHtml, getCoordsFromIndex } from '../../js/logic.js';
+import { generateGridHtml } from '../../js/logic.js';
 
 describe('Grid Array Toy - System Integrity', () => {
 
@@ -30,13 +30,6 @@ describe('Grid Array Toy - System Integrity', () => {
     test('all buttons should initialize with a white background style', () => {
         const html = generateGridHtml(1, 1);
         expect(html).toContain('style="background-color: white"');
-    });
-
-    // Test 5: Mapping Logic (Snake/Grid shared math)
-    test('getCoordsFromIndex maps flat index to XY correctly', () => {
-        // In a 10-wide grid, index 11 is the first button of the second row
-        const coords = getCoordsFromIndex(11, 10);
-        expect(coords).toEqual({ x: 1, y: 2 });
     });
 
     // Test 6: Boundary Handling

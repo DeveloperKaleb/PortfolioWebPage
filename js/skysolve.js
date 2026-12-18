@@ -15,13 +15,8 @@
  */
 import { STARS, STAR_COUNT, STAR_NAMES } from './skystars.js';
 import { planetElements } from './planets.js';
-import { positionAt, earthAt, OBLIQUITY_J2000 } from './orbit.js';
+import { positionAt, earthAt, eclipticToEquatorial, DEG, dot, cross, unit, angle } from './orbit.js';
 
-const DEG = Math.PI / 180;
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const unit = (a) => { const n = Math.hypot(a[0], a[1], a[2]); return [a[0] / n, a[1] / n, a[2] / n]; };
-const angle = (a, b) => Math.acos(Math.min(1, Math.max(-1, dot(a, b))));
 export const apply = (R, v) => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
 export const applyT = (R, v) => [R[0] * v[0] + R[3] * v[1] + R[6] * v[2], R[1] * v[0] + R[4] * v[1] + R[7] * v[2], R[2] * v[0] + R[5] * v[1] + R[8] * v[2]];
 
@@ -43,13 +38,11 @@ const PLANET_H = { Mercury: -0.6, Venus: -4.4, Mars: -1.5, Jupiter: -9.4, Saturn
 /** The planets as seen from Earth on a Julian date: { name, v (sky vector), mag }. */
 export function planetsSeen(jd) {
     const earth = earthAt(jd);
-    const c = Math.cos(OBLIQUITY_J2000), s = Math.sin(OBLIQUITY_J2000);
     return Object.keys(PLANET_H).map((name) => {
         const p = positionAt(planetElements(name, jd), jd);
         const x = p.x - earth.x, y = p.y - earth.y, z = p.z - earth.z;
         const delta = Math.hypot(x, y, z);
-        // Ecliptic to equatorial: about x by the obliquity.
-        const v = unit([x, c * y - s * z, s * y + c * z]);
+        const v = unit(eclipticToEquatorial([x, y, z]));
         return { name, v, mag: PLANET_H[name] + 5 * Math.log10(p.r * delta) };
     });
 }

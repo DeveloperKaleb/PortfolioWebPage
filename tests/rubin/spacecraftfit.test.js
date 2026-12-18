@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { horizonsTrackUrl, parseHorizonsTrack, horizonsLimit, fetchCraftTrack, SPACECRAFT_STEP_DAYS } from '../../js/sources.js';
-import { orbitTrack, sampleTrack, buildTrack, spacecraftDue, craftToAsk, jdOfDay } from '../../js/spacecraftfit.js';
+import { orbitTrack, sampleTrack, buildTrack, spacecraftDue, craftToAsk } from '../../js/spacecraftfit.js';
 import { trackPosition, CRAFT } from '../../js/spacecraft.js';
 import { TRACKS } from '../../js/spacecrafttracks.js';
-import { positionAt } from '../../js/orbit.js';
+import { positionAt, jdFromDate } from '../../js/orbit.js';
+
+const jdOfDay = (iso) => jdFromDate(new Date(`${iso}T00:00:00Z`));
 import { VOYAGER_1_TRACK } from '../sources/spacecraft-fixtures.js';
 
 const ok = (body) => ({ ok: true, status: 200, body });

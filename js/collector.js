@@ -10,7 +10,7 @@ import { packDesignation, provisionalFrom, bandH, reportedBandH, visualH, seenBy
 import { CALIBRATION, READINGS, fitEquilibrium, diameterAt } from './equilibrium.js';
 import { TNO_ALBEDOS_MODIFIED } from './tnoalbedos.js';
 import { darkAlbedo } from './brightness.js';
-import { ORBIT_THRESHOLDS, SCOPE_AU, RUBIN_SINGLE_VISIT, TYPICAL_V_MINUS_R, rubinState, positionAt, observe, tooBrightForRubin } from './orbit.js';
+import { ORBIT_THRESHOLDS, SCOPE_AU, RUBIN_SINGLE_VISIT, TYPICAL_V_MINUS_R, rubinState, positionAt, observe, tooBrightForRubin, jdFromDate, dateFromJd } from './orbit.js';
 
 export const FORMAT = 1;
 
@@ -58,11 +58,10 @@ export function selectForFink(tnos, { rubinList = null, skip = new Set() } = {})
    starts with "Rubin", which is what marks an H as Rubin's own everywhere else. */
 export const RUBIN_VIA_MPC = 'Rubin via the MPC';
 
-const JD_UNIX_EPOCH = 2440587.5;
 
 /* How long Rubin's reported observations span, and when the last one was. */
 function reportedSpan(observations) {
-    const jds = observations.map((o) => Date.parse(o.time) / 86400000 + JD_UNIX_EPOCH).filter(Number.isFinite);
+    const jds = observations.map((o) => jdFromDate(new Date(o.time))).filter(Number.isFinite);
     if (!jds.length) return null;
     const first = Math.min(...jds), last = Math.max(...jds);
     return { arcDays: last - first, lastJd: last };
@@ -190,7 +189,7 @@ function entry(o, v) {
         rubin: o.rubin ? {
             confirmed: o.rubin.confirmed, seen: o.rubin.seen, ...(o.rubin.via ? { via: o.rubin.via } : {}), detections: o.rubin.detections,
             arcDays: round(o.rubin.arcDays, 1),
-            lastSeen: o.rubin.lastSeenJd ? new Date((o.rubin.lastSeenJd - 2440587.5) * 86400000).toISOString().slice(0, 10) : null,
+            lastSeen: o.rubin.lastSeenJd ? dateFromJd(o.rubin.lastSeenJd).toISOString().slice(0, 10) : null,
             ...(o.rubin.tooBright ? { tooBright: true } : {}),
         } : null,
         crossCheck: v.crossCheck ? Object.fromEntries(Object.entries(v.crossCheck).map(([k, x]) => [k, typeof x === 'number' ? round(x, k === 'dA' ? 4 : 3) : x])) : null,

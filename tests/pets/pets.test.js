@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vitest';
 import { PETS_COLORS } from '../../js/logic.js';
+import { mulberry32 } from '../../js/stream.js';
 import {
     SPRITE_KEYS,
     SPECIES,
@@ -87,7 +88,6 @@ import {
     barkSamples,
     yipSamples,
     resample,
-    seededRandom,
     emptyBowls,
     fillBowl,
     takeBite,
@@ -575,7 +575,7 @@ describe('The fish', () => {
             { fromSeconds: 10, toSeconds: 15, share: 0.1 },
         ]);
         expect(FISH_FIDGET.waitBands.reduce((sum, band) => sum + band.share, 0)).toBeCloseTo(1, 10);
-        const random = seededRandom(5);
+        const random = mulberry32(5);
         const waits = Array.from({ length: 20000 }, () => fidgetDelayMs(random, FISH_FIDGET) / 1000);
         expect(Math.max(...waits)).toBe(15);
         expect(Math.min(...waits)).toBe(2);
@@ -593,7 +593,7 @@ describe('The fish', () => {
     });
 
     test('a fidget swims somewhere new across, at a height inside the water', () => {
-        const random = seededRandom(9);
+        const random = mulberry32(9);
         let pos = FISH_HOME;
         for (let i = 0; i < 200; i++) {
             const next = fishSwimTarget(pos, random);
@@ -620,7 +620,7 @@ describe('The fish', () => {
     });
 
     test('a shake drops three flakes on the water, never more than six in the tank', () => {
-        const random = seededRandom(1);
+        const random = mulberry32(1);
         let { flakes, added } = dropFlakes([], 50, random);
         expect(added).toBe(FLAKES.perShake);
         flakes.forEach((flake) => {
@@ -813,7 +813,7 @@ describe('Fidgeting', () => {
     });
 
     test('never waits longer than 45 seconds, and every whole second from 5 to 45 can come up', () => {
-        const random = seededRandom(3);
+        const random = mulberry32(3);
         const waits = [];
         for (let i = 0; i < 20000; i++) waits.push(fidgetDelayMs(random));
         expect(waits.every((ms) => ms % 1000 === 0)).toBe(true);
@@ -823,7 +823,7 @@ describe('Fidgeting', () => {
     });
 
     test('in practice, lands in each band about as often as its share', () => {
-        const random = seededRandom(4);
+        const random = mulberry32(4);
         const trials = 20000;
         const counts = [0, 0, 0, 0];
         for (let i = 0; i < trials; i++) {
@@ -1005,7 +1005,7 @@ describe('The bark', () => {
     });
 
     test('a single yip starts silent and peaks at its level', () => {
-        const yip = yipSamples(RATE, YIP, seededRandom(1));
+        const yip = yipSamples(RATE, YIP, mulberry32(1));
         expect(yip.length).toBe(Math.round((RATE * YIP.durationMs) / 1000));
         expect(Math.abs(yip[0])).toBe(0);
         let loudest = 0;
@@ -1019,9 +1019,9 @@ describe('The bark', () => {
 
     test('the seeded noise repeats for a seed, and differs between seeds', () => {
         const draw = (random) => [random(), random(), random()];
-        const fromA = draw(seededRandom(200));
-        expect(draw(seededRandom(200))).toEqual(fromA);
-        expect(draw(seededRandom(201))).not.toEqual(fromA);
+        const fromA = draw(mulberry32(200));
+        expect(draw(mulberry32(200))).toEqual(fromA);
+        expect(draw(mulberry32(201))).not.toEqual(fromA);
         fromA.forEach((value) => {
             expect(value).toBeGreaterThanOrEqual(0);
             expect(value).toBeLessThan(1);

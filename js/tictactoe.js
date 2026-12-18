@@ -126,7 +126,7 @@ export function playerMove(game, cell) {
 
 /* --- The opponents --- */
 
-const pick = (options, random) => options[Math.floor(random() * options.length)];
+export const pick = (options, random) => options[Math.floor(random() * options.length)];
 
 // One of the three, by OPPONENT_WEIGHTS.
 export function pickOpponent(random = Math.random) {

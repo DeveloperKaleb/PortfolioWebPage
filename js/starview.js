@@ -25,7 +25,6 @@ const magByteOf = (absMag) => Math.floor((absMag - MAG_MIN) / MAG_STEP + 1e-9);
    GitHub Pages beside the site, so on the same origin like rubin-data (DATA_ROOT,
    js/rubinview.js). Each selection is a folder of its own. */
 export const STARS_ROOT = '/gaia-stars/dr4-1pct';
-export const STARS_REPO = 'https://github.com/DeveloperKaleb/gaia-stars';
 /* The young stars (owner, 2026-12-14): hot, luminous stars young enough to still trace the
    spiral arms they were born in (Zari et al. 2021; tools/gaiastars/young.mjs), the
    neighborhood's default. Placed to within 10%, not 1%, and said so wherever they are
@@ -331,7 +330,10 @@ export function kindText(absMag, bpRp) {
     if (absMag > 10 + 2.5 * bpRp && bpRp < 1.2) return ['A white dwarf:', "the cooling core of a star that has died, about Earth's size"];
     return null;
 }
-export const lightYearsText = (pc) => `${Number((pc * LY_PER_PARSEC).toPrecision(3)).toLocaleString("en-US")} light years`;
+/* A distance in pc as light years, to so many figures: 26,700. Shared with js/notables.js
+   and js/photomap.js. */
+export const lightYears = (pc, figures = 3) => Number((pc * LY_PER_PARSEC).toPrecision(figures)).toLocaleString('en-US');
+export const lightYearsText = (pc) => `${lightYears(pc)} light years`;
 export function starRows({ x, y, z }, magByte, colourByte, about = ABOUT_GAIA) {
     const absMag = magOf(magByte);
     const bpRp = colourOf(colourByte);

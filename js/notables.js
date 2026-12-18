@@ -12,7 +12,7 @@
  * kind: 'star', 'neutronstar', 'blackhole', 'cluster' or 'nebula'; type: a spectral type
  * for stars ('NS', 'BH', 'CL', 'NEB' otherwise), which "Go to"'s symbol and filter read.
  */
-import { BLOCK_PC, NEIGHBORHOOD_PC, LY_PER_PARSEC } from './starview.js';
+import { BLOCK_PC, NEIGHBORHOOD_PC, lightYears } from './starview.js';
 import { BLACK_HOLES } from './blackholes.js';
 
 export const NOTABLES = [
@@ -143,7 +143,6 @@ export const NOTABLES = [
 ];
 
 /* How far, in words: three figures, or a range where the measurements disagree. */
-const lightYears = (pc) => Number((pc * LY_PER_PARSEC).toPrecision(3)).toLocaleString('en-US');
 const KIND_WORDS = { star: 'a star', neutronstar: 'a neutron star', blackhole: 'a black hole', cluster: 'a star cluster', nebula: 'a nebula' };
 
 /* The black holes (owner, 2026-12-11): every one Gaia DR4 confirmed (js/blackholes.js)

@@ -109,6 +109,8 @@ export const GLACIAL_REFERENCE = { otta: 1.33, kenai: 1.57 };
 const FLOW_RATE = 9;
 const CYCLE = 1.6;
 
+/* A small seeded random source: a given seed always gives the same run. Shared with
+   js/pets.js (the bark's noise) and js/equilibrium.js (the bootstrap). */
 export function mulberry32(seed) {
     let a = seed >>> 0;
     return () => {

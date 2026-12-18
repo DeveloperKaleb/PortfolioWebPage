@@ -14,7 +14,14 @@
  * Pure: no network, no DOM.
  */
 
-const DEG = Math.PI / 180;
+/* Degrees to radians, and the 3-vector helpers the sky and map modules share (skysolve,
+   skyaim, moons, photomap, centauri and faredge import them from here). */
+export const DEG = Math.PI / 180;
+export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const unit = (a) => { const n = Math.hypot(a[0], a[1], a[2]); return [a[0] / n, a[1] / n, a[2] / n]; };
+/* The angle between two unit vectors, radians. */
+export const angle = (a, b) => Math.acos(Math.min(1, Math.max(-1, dot(a, b))));
 /* Gaussian gravitational constant: the Sun's mean motion for a = 1 AU, radians per day. */
 const K = 0.01720209895;
 
@@ -53,6 +60,7 @@ export const ORBIT_THRESHOLDS = {
 };
 
 export const jdFromDate = (date) => date.getTime() / 86400000 + 2440587.5;
+export const dateFromJd = (jd) => new Date((jd - 2440587.5) * 86400000);
 
 /* Kepler's equation: the eccentric anomaly for a mean anomaly M (radians), elliptic
    (e < 1) or hyperbolic (e > 1), by Newton's method. */
@@ -241,9 +249,12 @@ export function equatorialToEcliptic([x, y, z]) {
     const c = Math.cos(OBLIQUITY_J2000), s = Math.sin(OBLIQUITY_J2000);
     return [x, c * y + s * z, -s * y + c * z];
 }
+/* And back. */
+export function eclipticToEquatorial([x, y, z]) {
+    const c = Math.cos(OBLIQUITY_J2000), s = Math.sin(OBLIQUITY_J2000);
+    return [x, c * y - s * z, s * y + c * z];
+}
 
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const norm = (a) => Math.sqrt(dot(a, a));
 const wrapDeg = (rad) => ((rad / DEG) % 360 + 360) % 360;
 

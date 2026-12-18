@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { parsePhoto, distanceOf, photoStars, photoPlace, photoWay, sideOnCamera, photoWords, PHOTO_MAX, PLACED_SNR, PHOTO_VIEW_PLACE, lockedRow, lockWords, towardLines, towardLabel, photoList } from '../../js/photomap.js';
+import { parsePhoto, distanceOf, photoStars, photoWay, sideOnCamera, photoWords, PHOTO_MAX, PLACED_SNR, PHOTO_VIEW_PLACE, lockedRow, lockWords, towardLabel, photoList } from '../../js/photomap.js';
 import { photoLink, PHOTO_LINK_MAX, MAP_PAGE } from '../../js/skyphoto.js';
 import { DISTANCES } from '../../js/skydistances.js';
 import { STARS, STAR_COUNT } from '../../js/skystars.js';
@@ -76,24 +76,6 @@ describe('the distances (Hipparcos, van Leeuwen 2007)', () => {
     });
 });
 
-describe('the place that holds them', () => {
-    test('Cassiopeia fits the block; Orion needs the neighborhood', () => {
-        const cas = photoStars(CASSIOPEIA);
-        expect(cas.every((s) => s.pc && s.pc <= BLOCK_PC)).toBe(true);
-        expect(photoPlace(cas)).toBe('block');
-        expect(photoPlace(photoStars(ORION))).toBe('neighborhood');
-    });
-
-    test('Sirius and Procyon alone fit the street', () => {
-        expect(photoPlace(photoStars([32349, 37279]))).toBe('both');
-    });
-
-    test('nothing placed, or something past the block, is the neighborhood', () => {
-        expect(photoPlace([{ v: 1 }])).toBe('neighborhood');
-        expect(photoPlace([{ v: 1, pc: 30 }, { v: 2, pc: 2 * NEIGHBORHOOD_PC }])).toBe('neighborhood');
-    });
-});
-
 describe('the camera, side-on to the photo', () => {
     const view = { cx: 0, cy: 0, cz: 0, scale: 1, sizePx: 0 };
     const ways = [photoWay(photoStars(CASSIOPEIA)), photoWay(photoStars(ORION)), [0, 0, 1], [0, 0, -1], [1, 0, 0], [0.6, -0.48, 0.64]];
@@ -160,14 +142,6 @@ describe("photo view's globe for the stars the picture cannot show (owner, 2026-
         const less = photoWay(orion.filter((s) => s.name !== 'Rigel'));
         expect(Math.hypot(...all)).toBeCloseTo(1, 6);
         expect(all.every((c, k) => Math.abs(c - less[k]) < 1e-9)).toBe(false);
-    });
-
-    test('the label: "Toward", then the names separated by commas, never split', () => {
-        expect(towardLines(['Vega'])).toEqual(['Toward Vega']);
-        const lines = towardLines(['Rigel', 'Betelgeuse', 'Bellatrix', 'Alnilam']);
-        expect(lines.join(' ')).toBe('Toward Rigel, Betelgeuse, Bellatrix, Alnilam');
-        for (const line of lines) expect(line.length).toBeLessThanOrEqual(18);
-        expect(towardLines(['Alpha Centauri A and B'])).toEqual(['Toward', 'Alpha Centauri A and B']);
     });
 
     test('the words point to the globe only in photo view', () => {

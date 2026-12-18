@@ -33,8 +33,8 @@ A static, vanilla HTML/CSS/JS personal portfolio site with no build step. It is 
 ## Commands
 
 - Run all tests: `npm test` (runs `vitest`)
-- Run a single test file: `npx vitest run tests/snake/snake.test.js`
-- Run tests matching a name: `npx vitest run -t "isWallCollision"`
+- Run a single test file: `npx vitest run tests/routes/routes.test.js`
+- Run tests matching a name: `npx vitest run -t "wall collision"`
 - Preview the site locally: `npm run dev` (serves the working tree at
   `http://localhost:8123/PortfolioWebPage/`, caching disabled). Add `--open` to launch a
   browser, `-- --port 8124` to move it. This is the only preview that works — see the

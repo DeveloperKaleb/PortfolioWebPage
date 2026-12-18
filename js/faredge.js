@@ -14,6 +14,7 @@
  */
 
 import { positionAt, elementsFromState } from './orbit.js';
+import { groupThousands } from './light.js';
 import { PLANET_ELEMENTS, planetElements } from './planets.js';
 
 const DEG = Math.PI / 180;
@@ -330,7 +331,6 @@ export function shares(tnos) {
  * that any explanation is true. */
 export const BIAS_WARNING = 'This simple test ignores where and when telescopes looked, which the published analyses allow for.';
 
-const groupThousands = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
 export function shareText(share) {
     const pct = share * 100;
@@ -366,29 +366,8 @@ export function bunchingPairText(axes, tilts, groupName) {
     return `Of the ${axes.n} ${groupName} objects, the long axes are bunched at ${axes.r.toFixed(2)}${toward(axes.toward)} and the tilts at ${tilts.r.toFixed(2)}${toward(tilts.toward)}, on a scale from 0 (none) to 1 (all the same). Directions drawn at random would look at least this bunched ${chanceText(axes.p)} for the long axes and ${chanceText(tilts.p)} for the tilts. ${BIAS_WARNING}`;
 }
 
-export function oneMoreText(anglesDeg) {
-    const next = oneMore(anglesDeg);
-    if (!next || anglesDeg.length < MIN_SAMPLE) return null;
-    return `With ${anglesDeg.length} objects the sample is thin: one more pointing with the group would make it ${next.withGroup.r.toFixed(2)}, one pointing the opposite way ${next.against.r.toFixed(2)}.`;
-}
-
-export function splitText(members) {
-    const { together, apart: away } = split(members);
-    if (members.length === 0) return 'No Sedna-like object has a trusted orbit yet.';
-    const list = (names) => names.join(', ').replace(/, ([^,]*)$/, ' and $1');
-    if (away.length === 0) return `All ${together.length} Sedna-like objects point roughly the same way (${list(together)}).`;
-    return `Of the ${members.length} Sedna-like objects, ${together.length} point roughly the same way (${list(together)}) and ${away.length} ${away.length === 1 ? 'points' : 'point'} away from them (${list(away)}).`;
-}
-
 /* Rubin's first data reached the catalogues in 2025. */
 export const RUBIN_FROM = 2025;
-
-export function waitingText(waiting, { since = RUBIN_FROM } = {}) {
-    if (waiting.length === 0) return 'No object is waiting for a longer run of observations.';
-    const recent = waiting.filter((o) => foundYear(o.name) !== null && foundYear(o.name) >= since).length;
-    const noun = waiting.length === 1 ? 'object is' : 'objects are';
-    return `${groupThousands(waiting.length)} more ${noun} waiting: on a distant orbit, but watched for under a year or with an orbit too uncertain to place on the dial. ${recent} of them were found since ${since}, the years of Rubin's first data. As they mature, the dial will change.`;
-}
 
 /* What the published analyses found, to set beside this page's simpler number. chance is
    the probability they give that the bunching is chance or bias; null where the finding is

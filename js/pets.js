@@ -11,6 +11,8 @@
  * the DOM layer, as it does for Sequence. The colours are PETS_COLORS in js/logic.js,
  * where the contrast rules can reach them.
  */
+// The seeded random source lives with the page margins, which every page loads anyway.
+import { mulberry32 } from './stream.js';
 
 /* --- Sprites ---
  *
@@ -1024,17 +1026,6 @@ export function barkMouthTimes(bark = BARK) {
     });
 }
 
-// A small seeded random source (mulberry32): a given seed always makes the same noise.
-export function seededRandom(seed) {
-    let state = seed | 0;
-    return () => {
-        state = (state + 0x6d2b79f5) | 0;
-        let t = Math.imul(state ^ (state >>> 15), 1 | state);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
 // The pitch a moment into a yip: rising to the peak, then falling away to the end.
 export function barkPitchAt(ms, yip = YIP) {
     const { startHz, peakHz, peakMs, endHz } = yip.pitch;
@@ -1139,7 +1130,7 @@ export function withEcho(samples, { delayMs, feedback, mix, dampHz }, sampleRate
 /* The whole bark as samples: the yips in order with their gaps, the echo over them, the
    last few milliseconds faded so it ends in silence, and the loudest sample scaled to
    bark.peak. `randomFor(i)` is the noise for yip i - seeded, by default, as auditioned. */
-export function barkSamples(sampleRate, bark = BARK, randomFor = (i) => seededRandom(bark.noiseSeeds[i] ?? i)) {
+export function barkSamples(sampleRate, bark = BARK, randomFor = (i) => mulberry32(bark.noiseSeeds[i] ?? i)) {
     const pieces = bark.yips.map((step, i) => {
         const yip = { ...YIP, durationMs: step.durationMs, holdMs: step.holdMs };
         return {

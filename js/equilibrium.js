@@ -12,6 +12,8 @@
  *
  * Pure, like the game modules: data and maths, no network, no DOM.
  */
+// The seeded random source lives with the page margins, which every page loads anyway.
+import { mulberry32 } from './stream.js';
 
 /* The calibration list.
  *
@@ -93,16 +95,6 @@ export const READINGS = {
     grundy: (bodies) => bodies.map((b) => (b.grundy ? { ...b, shaped: b.grundy } : b)),
 };
 
-/* The filter's verdict on one diameter: the chance under each reading, whether it passes
-   (evidence reading at or above the threshold), and whether that pass is disputed (it
-   would fail under Grundy's reading). */
-export function assessDiameter(diameterKm, { threshold = 0.8, bodies = CALIBRATION } = {}) {
-    const evidence = chanceShaped(fitEquilibrium(READINGS.evidence(bodies)), diameterKm);
-    const grundy = chanceShaped(fitEquilibrium(READINGS.grundy(bodies)), diameterKm);
-    const passes = evidence >= threshold;
-    return { evidence, grundy, passes, disputed: passes && grundy < threshold };
-}
-
 /* What the fit is checked against: published views, which are words or thresholds rather
    than probabilities. */
 export const PUBLISHED_VIEWS = {
@@ -176,17 +168,6 @@ export function chanceShaped(fit, diameterKm) {
 /* The diameter at which the chance reaches p (0.8 for the Rubin filter). */
 export function diameterAt(fit, p) {
     return 10 ** ((Math.log(p / (1 - p)) - fit.a) / fit.b);
-}
-
-export function mulberry32(seed) {
-    let s = seed >>> 0;
-    return () => {
-        s = (s + 0x6d2b79f5) >>> 0;
-        let t = s;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
 }
 
 /* How firmly the data pins the cutoff: refit on resampled lists (with replacement, seeded

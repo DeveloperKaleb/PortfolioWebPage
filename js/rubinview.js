@@ -12,6 +12,7 @@ import { planetsOn } from './planets.js';
 import { jdFromDate, positionAt, orbitPath, tooBrightForRubin } from './orbit.js';
 import { moonOffset, moonRing, moonDistance, MOON_PARENTS, BUILT_IN_MOONS } from './moons.js';
 import { NEIGHBOURS, AU_PER_LIGHT_YEAR, galacticToMap } from './centauri.js';
+import { groupThousands } from './light.js';
 
 /* Same origin as the site: rubin-data is published with GitHub Pages at
    developerkaleb.github.io/rubin-data/, beside developerkaleb.github.io/PortfolioWebPage/.
@@ -23,7 +24,6 @@ export const DIGEST_URL = `${DATA_ROOT}/digest/latest.json`;
 export const CHANGES_URL = (month) => `${DATA_ROOT}/changes/${month}.json`;
 /* The spacecraft's tracks, refreshed monthly by the collector (js/spacecraftfit.js). */
 export const SPACECRAFT_URL = `${DATA_ROOT}/spacecraft.json`;
-export const DATA_REPO = 'https://github.com/DeveloperKaleb/rubin-data';
 
 export const percent = (chance) => {
     const p = chance * 100;
@@ -31,7 +31,6 @@ export const percent = (chance) => {
     return `${p >= 99 ? p.toFixed(1) : Math.round(p)}%`;
 };
 
-const groupThousands = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
 /* How far in H the albedos behind a displayed size may come from. */
 export const SIZE_WIDTH = 1;

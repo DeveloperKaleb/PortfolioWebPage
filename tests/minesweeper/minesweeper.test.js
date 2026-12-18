@@ -2,12 +2,14 @@ import { describe, test, expect } from 'vitest';
 import {
     createGame, reveal, toggleFlag, chord, placeMines, neighbours,
     countAt, isMine, isRevealed, isFlagged, flagsRemaining,
-    safeCellCount, isOver, isWon, isOpeningMove, STATUS, PRESETS, mineDensity,
-    correctFlagCount, misplacedFlagCount, isCorrectlyFlagged, createShapeGame, inBounds,
+    safeCellCount, isOver, isWon, isOpeningMove, STATUS, PRESETS,
+    correctFlagCount, misplacedFlagCount, createShapeGame, inBounds,
     solvableStarts, solvesWithoutGuessing, openShapeAt, OPENING_MINIMUM, OPENING_SHARE,
 } from '../../js/minesweeper.js';
 import { findSafeSquare } from '../../js/minesolver.js';
 import { parseShape } from '../../js/mineshapes.js';
+
+const mineDensity = (preset) => preset.mineCount / (preset.width * preset.height);
 
 // Reveal everything that is not a mine, which is what winning requires.
 const clearBoard = (game) => {
@@ -442,7 +444,6 @@ describe('Accounting for the flags at the end', () => {
         const flagged = toggleFlag(game, mine.x, mine.y);
         expect(correctFlagCount(flagged)).toBe(1);
         expect(misplacedFlagCount(flagged)).toBe(0);
-        expect(isCorrectlyFlagged(flagged, mine.x, mine.y)).toBe(true);
     });
 
     test('counts a flag that is not', () => {
@@ -451,7 +452,6 @@ describe('Accounting for the flags at the end', () => {
         const flagged = toggleFlag(game, safe.x, safe.y);
         expect(correctFlagCount(flagged)).toBe(0);
         expect(misplacedFlagCount(flagged)).toBe(1);
-        expect(isCorrectlyFlagged(flagged, safe.x, safe.y)).toBe(false);
     });
 
     test('the two always add up to the flags placed', () => {

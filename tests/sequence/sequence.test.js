@@ -11,7 +11,6 @@ import {
     completedRounds,
     isUnstarted,
     isOver,
-    remainingInRound,
     expectedPad,
     padIndexes,
     stepDurationMs,
@@ -93,7 +92,6 @@ describe('Answering', () => {
         game = pressPad(game, 0);
         expect(game.status).toBe(STATUS.AWAITING);
         expect(expectedPad(game)).toBe(3);
-        expect(remainingInRound(game)).toBe(1);
     });
 
     test('finishing the run completes the round', () => {

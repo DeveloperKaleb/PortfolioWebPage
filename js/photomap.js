@@ -16,8 +16,9 @@
 import { STARS, STAR_COUNT, STAR_NAMES } from './skystars.js';
 import { DISTANCES } from './skydistances.js';
 import { skyToMap } from './centauri.js';
+import { dot } from './orbit.js';
 import { NOTABLES } from './notables.js';
-import { STREET_PC, BLOCK_PC, NEIGHBORHOOD_PC, LY_PER_PARSEC } from './starview.js';
+import { STREET_PC, NEIGHBORHOOD_PC, LY_PER_PARSEC, lightYears as lightYearsTo } from './starview.js';
 
 /* The most stars a link may carry: a wide photo names a few dozen. */
 export const PHOTO_MAX = 200;
@@ -87,14 +88,6 @@ export function photoStars(hips) {
     return out.sort((a, b) => a.v - b.v);
 }
 
-/** The smallest rung of the address that holds every star placed: 'both' (the street),
-    'block' or 'neighborhood'; the neighborhood when some lie past it, or none is placed. */
-export function photoPlace(stars) {
-    const far = Math.max(0, ...stars.filter((s) => s.pc).map((s) => s.pc));
-    if (!stars.some((s) => s.pc) || far > BLOCK_PC) return 'neighborhood';
-    return far > STREET_PC ? 'block' : 'both';
-}
-
 /** The middle of the photo: the mean of its stars' directions, as a unit vector. */
 export function photoWay(stars) {
     const sum = [0, 1, 2].map((k) => stars.reduce((t, s) => t + s.way[k], 0));
@@ -109,7 +102,6 @@ const camAxes = (turn, tilt) => {
     const [ct, st, cr, sr] = [Math.cos(tilt), Math.sin(tilt), Math.cos(turn), Math.sin(turn)];
     return { into: [sr * st, cr * st, -ct], right: [cr, -sr, 0], up: [sr * ct, cr * ct, st] };
 };
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /** The camera that sees the photo's direction side-on: the line from the Sun toward the
     photo lies across the picture, running right as nearly as the camera (which has no
@@ -133,20 +125,6 @@ export function sideOnCamera(way, tilt3D = 55 * Math.PI / 180) {
     return { turn: Math.atan2(Math.sin(best.turn), Math.cos(best.turn)), tilt: best.tilt };
 }
 
-/** What the map first frames: the middle of the Sun and the stars placed within edgePc,
-    and a radius taking them all in with a margin (both in pc, map frame); null with none
-    placed. The place's whole view is a click away ("Whole view"). */
-export function photoFrame(stars, edgePc) {
-    const placed = stars.filter((s) => s.at && s.pc <= edgePc);
-    if (!placed.length) return null;
-    const points = [[0, 0, 0], ...placed.map((s) => s.at)];
-    const lo = [0, 1, 2].map((k) => Math.min(...points.map((p) => p[k])));
-    const hi = [0, 1, 2].map((k) => Math.max(...points.map((p) => p[k])));
-    const centre = lo.map((v, k) => (v + hi[k]) / 2);
-    const radius = Math.max(...points.map((p) => Math.hypot(p[0] - centre[0], p[1] - centre[1], p[2] - centre[2])));
-    return { centre, radius: Math.min(edgePc, radius * 1.2) };
-}
-
 /* Photo view (owner, 2026-12-11): the map opens locked on the galactic street, every star
    within a million AU (15.8 light years), with the Sun in the middle, so turning and zooming
    never lose the Sun's neighbours; picking something shows it without moving the map, and
@@ -167,22 +145,7 @@ export function lockWords() {
     return `Photo view: the map is held on the galactic street, every star within ${Number((STREET_PC * LY_PER_PARSEC).toFixed(1))} light years, with the Sun in the middle. Turn it and zoom it as you like: zooming out goes on past the street until every star of your photo with a measured distance is in view. Picking a star shows it without moving the map. "Unlock map" frees it to go anywhere.`;
 }
 
-/** Photo view's globe (owner, 2026-12-11), for the photo's stars the picture cannot show:
-    its label, "Toward" and their names separated by commas, in lines of about
-    width characters (a name is never split). */
-export function towardLines(names, width = 18) {
-    const lines = [];
-    let line = 'Toward';
-    names.forEach((name, k) => {
-        const word = k < names.length - 1 ? `${name},` : name;
-        if (`${line} ${word}`.length <= width) line = `${line} ${word}`;
-        else { lines.push(line); line = word; }
-    });
-    lines.push(line);
-    return lines;
-}
-
-const lightYears = (pc) => Number((pc * LY_PER_PARSEC).toPrecision(2)).toLocaleString('en-US');
+const lightYears = (pc) => lightYearsTo(pc, 2);
 
 /** Photo view's globe label, short (owner, 2026-12-15: the list of names crowded the
     map's side): the names themselves while they fit in one line of width characters,

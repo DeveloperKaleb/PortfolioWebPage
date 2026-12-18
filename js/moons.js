@@ -16,6 +16,8 @@
  * the ecliptic of date to J2000.
  *
  * Pure: no network, no DOM. */
+import { DEG, dot, unit } from './orbit.js';
+import { AU_KM } from './light.js';
 
 export const MOON_EPOCH = 2461318.5; // 2026-10-05
 
@@ -40,8 +42,6 @@ export const MOON_ORBITS = {
     Charon: { parent: 'Pluto', a: 0.000131008, period: 6.38722503, p: [-0.734308, -0.597771, 0.321656], q: [-0.031884, 0.503697, 0.863292] },
 };
 
-const DEG = Math.PI / 180;
-const AU_KM = 149597870.7;
 
 /* Luna (the Moon) from Earth: ecliptic J2000, AU. */
 export function lunarOffset(jd) {
@@ -109,10 +109,8 @@ export const moonFitTimes = (epoch) => [epoch - CHECK_DAYS, epoch, epoch + AHEAD
 /* Whether the fit in use (stored, or the built-in one) is due a refit on this date. */
 export const moonsDue = (stored, jd) => jd - (stored?.epoch ?? MOON_EPOCH) >= MOON_REFIT_DAYS;
 
-const dot = (u, w) => u[0] * w[0] + u[1] * w[1] + u[2] * w[2];
 const times = (u, k) => u.map((x) => x * k);
 const minus = (u, w) => u.map((x, i) => x - w[i]);
-const unit = (u) => times(u, 1 / Math.hypot(...u));
 export const degreesApart = (u, w) => Math.acos(Math.min(1, Math.max(-1, dot(unit(u), unit(w))))) / DEG;
 
 /* One moon's circle from Horizons's rows for moonFitTimes (each { r, v }): the plane and

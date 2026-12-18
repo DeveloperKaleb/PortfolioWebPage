@@ -24,15 +24,12 @@
  * tilted, so they are given as sizes only (PLANET_ORBITS).
  */
 
-import { elementsFromState, orbitPath, KM_S_TO_AU_PER_DAY } from './orbit.js';
+import { elementsFromState, orbitPath, KM_S_TO_AU_PER_DAY, DEG, equatorialToEcliptic as toEcliptic, eclipticToEquatorial } from './orbit.js';
 import { NEARSTARS } from './nearstars.js';
 
-const DEG = Math.PI / 180;
 const MAS = DEG / 3600000;
 export const AU_PER_PARSEC = 648000 / Math.PI;
 export const AU_PER_LIGHT_YEAR = 63241.077;
-/* The tilt of Earth's equator to its orbit at J2000: turns sky coordinates into the map's. */
-const OBLIQUITY = 23.4392911 * DEG;
 
 /* Where each is on the sky, when that was measured, how fast it drifts (mas a year; the
    first already scaled by the cosine of the declination), and its parallax in mas. */
@@ -189,7 +186,7 @@ export const galacticToMap = (g) => toEcliptic([0, 1, 2].map((k) => GALACTIC[0][
 /* And back: a direction in the map's frame to galactic (x toward the centre, z toward the
    galaxy's north pole), for the Milky Way behind the map (js/milkyway.js). */
 export const mapToGalactic = ([x, y, z]) => {
-    const e = [x, y * Math.cos(OBLIQUITY) - z * Math.sin(OBLIQUITY), y * Math.sin(OBLIQUITY) + z * Math.cos(OBLIQUITY)];
+    const e = eclipticToEquatorial([x, y, z]);
     return GALACTIC.map((row) => row[0] * e[0] + row[1] * e[1] + row[2] * e[2]);
 };
 
@@ -239,12 +236,6 @@ function skyFrame(raDeg, decDeg) {
     };
 }
 
-/* Equatorial to the map's frame: a turn about the x axis by the obliquity. */
-const toEcliptic = ([x, y, z]) => [
-    x,
-    y * Math.cos(OBLIQUITY) + z * Math.sin(OBLIQUITY),
-    -y * Math.sin(OBLIQUITY) + z * Math.cos(OBLIQUITY),
-];
 
 /* A direction on the sky (degrees) at a distance, as [x, y, z] in the map's frame, in the
    distance's units. Also used for Gaia's stars (js/startiles.js). */

@@ -1,7 +1,9 @@
 import { describe, test, expect } from 'vitest';
 import {
-    CALIBRATION, SHAPED, PUBLISHED_VIEWS, READINGS, fitEquilibrium, chanceShaped, diameterAt, bootstrapDiameterAt, assessDiameter,
+    CALIBRATION, SHAPED, PUBLISHED_VIEWS, READINGS, fitEquilibrium, chanceShaped, diameterAt, bootstrapDiameterAt,
 } from '../../js/equilibrium.js';
+// The verdict on a measured size is brightness.js's; it is the fit's cutoffs that are checked here.
+import { assessDiameter } from '../../js/brightness.js';
 
 describe('The calibration list', () => {
     test.each(CALIBRATION.map((b) => [b.name, b]))('%s is complete and sourced', (_, body) => {

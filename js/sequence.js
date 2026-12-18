@@ -111,9 +111,6 @@ export const completedRounds = (game) =>
    to let a pad press start the first round - see NOTES.md. */
 export const isUnstarted = (game) => game.status === STATUS.READY && game.round === 0;
 
-// How many pads are still owed in this round. Drives the on-screen progress readout.
-export const remainingInRound = (game) => game.sequence.length - game.inputIndex;
-
 /* The run is shown faster as it gets longer, which is the difficulty ramp: the pads
  * are never hidden, only given less time to be committed to memory.
  *

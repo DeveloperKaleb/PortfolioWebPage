@@ -21,7 +21,6 @@ export const ORBIT_TOLERANCE = (r) => Math.max(5e-4, 2e-4 * r);
 export const SAMPLE_TOLERANCE = (r) => Math.max(2e-4, 1e-4 * r);
 
 const round = (v, places) => Number(v.toFixed(places));
-export const jdOfDay = (iso) => Date.parse(`${iso}T00:00:00Z`) / 86400000 + 2440587.5;
 
 const worst = (rows, at) => {
     let bad = 0;

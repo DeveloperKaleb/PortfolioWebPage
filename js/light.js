@@ -22,7 +22,8 @@ export const lightTravelledAU = (ms) => Math.max(0, ms) / 1000 / LIGHT_SECONDS_P
 /* How long (s) light takes to cross a distance in AU. */
 export const lightSeconds = (distanceAU) => distanceAU * LIGHT_SECONDS_PER_AU;
 
-const groupThousands = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+/* 12345.6 -> "12,346". Shared by the map's words (rubinview, faredge). */
+export const groupThousands = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
 /* A length of time in the two largest units that matter: "42 s", "8 min 19 s",
    "6 h 33 min", "12 days 3 h", "1.58 years". */

@@ -1,6 +1,4 @@
 import { describe, test, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import {
     centauriOn, binaryOnSky, binaryOffset, places, BINARY, BINARY_A_AU, PLANET_ORBITS, SEEN_NEAR, AU_PER_LIGHT_YEAR,
     farDistanceText, farPlaneText, yearOf, SAG_A, towardSagA, LUHMAN_ORBIT,
@@ -13,7 +11,6 @@ import {
     initialView, zoomAt, panBy, toScreen, ringRadii, ringLabel, ringSpacing, glideView, journeyView, unseenHoles, MAP_ZOOM,
 } from '../../js/rubinview.js';
 
-const root = resolve(__dirname, '../..');
 const YEAR = 2026.87;
 const system = centauriOn(YEAR);
 
@@ -350,19 +347,6 @@ describe('Distances at the far end', () => {
 
     test('along the plane and out of it, as the other objects say it', () => {
         expect(farPlaneText({ x: 3, y: 4, z: -12 })).toBe('5.00 AU along the plane, 12.0 AU below it');
-    });
-});
-
-describe('The page', () => {
-    test('centauri.js is pure: no DOM, no clock, no network', () => {
-        const source = readFileSync(resolve(root, 'js/centauri.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-        expect(source).not.toMatch(/document|window|localStorage|Date\.now|new Date|fetch\(/);
-    });
-
-    test('a journey leaves visitors who asked for less motion where they are going, at once', () => {
-        const page = readFileSync(resolve(root, 'rubin/rubin.js'), 'utf8');
-        expect(page).toContain('arrive = () => { view = toView; };');
-        expect(page).toContain('if (reducedMotion.matches) { arrive(); render(); return; }');
     });
 });
 

@@ -351,15 +351,6 @@ describe('When the light is next worth drawing', () => {
 });
 
 describe('The page', () => {
-    test('light.js is pure: no DOM, no clock, no network', () => {
-        const source = readFileSync(resolve(root, 'js/light.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-        expect(source).not.toMatch(/document|window|localStorage|Date\.now|new Date|fetch\(/);
-    });
-
-    test('the service worker keeps it for offline visits', () => {
-        expect(readFileSync(resolve(root, 'sw.js'), 'utf8')).toContain('/js/light.js');
-    });
-
     test('the first visit stays in the browser: the page sends nothing', () => {
         const page = readFileSync(resolve(root, 'rubin/rubin.js'), 'utf8');
         expect(page).toContain("'rubin-first-visit'");

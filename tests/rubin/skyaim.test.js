@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { gmst, horizonToSky, deviceToHorizon, cameraToDevice, aimedTurn, averageTurn, cameraAltitude, turnRate, steadiness, STEADY, solveAimed, times, turnBetween, frameTurn, addAligned, frameRate, keepFrame, KEEP_RATE } from '../../js/skyaim.js';
+import { gmst, horizonToSky, deviceToHorizon, cameraToDevice, aimedTurn, cameraAltitude, turnRate, steadiness, STEADY, solveAimed, times, turnBetween, frameTurn, addAligned, frameRate, keepFrame, KEEP_RATE } from '../../js/skyaim.js';
 import { apply, applyT, skyObjects, skyVector, focalPixels, toPixel } from '../../js/skysolve.js';
 import { jdFromDate } from '../../js/orbit.js';
 
@@ -59,12 +59,6 @@ describe('where the phone points', () => {
         close(apply(R, [0, 0, 1]), zenith, 1e-6);
     });
 
-    it('averages readings into a turn', () => {
-        const a = deviceToHorizon(10, 80, 2), b = deviceToHorizon(14, 82, -2);
-        const m = averageTurn([a, b]);
-        expect(turnBetween(m, a)).toBeLessThan(turnBetween(a, b));
-        close(times(m, [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]), [1, 0, 0, 0, 1, 0, 0, 0, 1], 1e-9);
-    });
 });
 
 /* A made-up shot taken in the page: the true turn, the phone's reading of it (off by

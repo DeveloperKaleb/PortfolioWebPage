@@ -305,9 +305,6 @@ export const correctFlagCount = (game) => correctFlags(game).length;
 
 export const misplacedFlagCount = (game) => game.flagged.size - correctFlagCount(game);
 
-export const isCorrectlyFlagged = (game, x, y) =>
-    isFlagged(game, x, y) && isMine(game, x, y);
-
 /* Board sizes offered in the UI. Density climbs with size deliberately: a bigger board
    at the same density is only longer, not harder, and the interesting part of a large
    board is that the deductions get denser too. 12% is close to the classic beginner
@@ -318,5 +315,3 @@ export const PRESETS = {
     large: { label: 'Large (20x20)', width: 20, height: 20, mineCount: 60 },
     huge: { label: 'Huge (40x40)', width: 40, height: 40, mineCount: 288 },
 };
-
-export const mineDensity = (preset) => preset.mineCount / (preset.width * preset.height);

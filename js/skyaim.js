@@ -13,11 +13,8 @@
  * (portrait) orientation.
  */
 import { apply, applyT, bestTurn, cameraVector, skyVector, raDec } from './skysolve.js';
+import { DEG, dot, cross, angle } from './orbit.js';
 
-const DEG = Math.PI / 180;
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const angle = (a, b) => Math.acos(Math.min(1, Math.max(-1, dot(a, b))));
 /** Row-major 3x3 product. */
 export function times(A, B) {
     const out = new Array(9);
@@ -154,20 +151,6 @@ export function frameRate(A, B, ms) {
    between frames, so the line sits above it. Unknown (no reading yet) counts as steady. */
 export const KEEP_RATE = 2;
 export const keepFrame = (rate) => rate == null || rate <= KEEP_RATE;
-
-/* The average of several turns, made a turn again (Gram-Schmidt on its columns): the
-   sensors' readings over the second the shot takes. */
-export function averageTurn(turns) {
-    const m = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-    for (const R of turns) for (let k = 0; k < 9; k++) m[k] += R[k];
-    const col = (j) => [m[j], m[3 + j], m[6 + j]];
-    const norm = (v) => { const n = Math.hypot(...v); return v.map((x) => x / n); };
-    const x = norm(col(0));
-    const yRaw = col(1), d = dot(x, yRaw);
-    const y = norm(yRaw.map((v, k) => v - d * x[k]));
-    const z = cross(x, y);
-    return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
-}
 
 /** Settings: how far the phone may be wrong (compass and tilt together), how far its
     lens guess may be, how many found stars to use, and how close a third star must land
