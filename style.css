@@ -2923,6 +2923,13 @@ html.phone #rubin-map .rubin-photo-lock .rubin-photo-unlock {
     font-style: italic;
 }
 
+/* Said when "Go to" can only point the way (Sagittarius A*). */
+.rubin-map-go-note {
+    flex-basis: 100%;
+    margin: 4px 0 0;
+    text-align: center;
+}
+
 /* Beside the map in full screen the panel scrolls, so the menu opens in its place. */
 .rubin-map-stage.is-side .rubin-map-show-menu {
     position: static;

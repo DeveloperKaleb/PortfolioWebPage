@@ -29,6 +29,7 @@ import {
 } from '../js/faredge.js';
 import { RUBIN_COLORS as C, STAR_TYPE_COLORS } from '../js/rubincolors.js';
 import { NOTABLE_LIST, notableViewPc } from '../js/notables.js';
+import { solarPlaces, SAG_A_ROW, sagAText, nothingFound } from '../js/gosearch.js';
 import { centauriOn, places, proximaOrbit, SYSTEMS, NEIGHBOURS, planetSummary, starKind, memberTypeText, systemTypeText, findSystems, GO_KINDS, kindsOf, filterSystems, AU_PER_LIGHT_YEAR, seenNearOf, seenNearOfPair, SAG_A, towardSagA, farDistanceText, farPlaneText, AU_PER_PARSEC, skyToMap } from '../js/centauri.js';
 import { funFact } from '../js/funfacts.js';
 import { paintSky, skyBasis } from '../js/milkyway.js';
@@ -850,8 +851,10 @@ function drawMap(digest) {
         PLACES[n.id] = { id: n.id, name: n.name, label: n.name, cx: x, cy: y, cz: z, radiusAU: r, radius3D: r, beyondStreet: true, starsPc: n.rungPc };
         return { ...n, body: { x, y, z } };
     }) : [];
-    /* What "Go to" lists: every system, and the notable objects with the stars. */
-    const GO_SYSTEMS = [...SYSTEMS, ...NOTABLE_MARKS.map((n) => n.system)];
+    /* What "Go to" lists: every system, the notable objects with the stars, and the way to
+       the centre of the galaxy. The Solar System's own things join them below
+       (GO_SOLAR). */
+    const GO_SYSTEMS = [...SYSTEMS, ...NOTABLE_MARKS.map((n) => n.system), SAG_A_ROW];
     /* Flat, or 3D (owner, 2026-11-16): the camera that turns and tips the map
        (js/rubinview.js). In 3D a drag turns it instead of moving it, zooming keeps to the
        middle, and each place is fitted to its bodies' true distances. */
@@ -2101,12 +2104,18 @@ function drawMap(digest) {
     const nearestButton = el('button', { type: 'button', class: 'rubin-tool', 'aria-pressed': 'false' }, PLACES.both.label);
     const blockButton = PLACES.block ? el('button', { type: 'button', class: 'rubin-tool', 'aria-pressed': 'false' }, PLACES.block.label) : null;
     const hoodButton = PLACES.neighborhood ? el('button', { type: 'button', class: 'rubin-tool', 'aria-pressed': 'false' }, PLACES.neighborhood.label) : null;
+    /* Names to try, rather than a count: the box finds more than its list shows. */
+    const GO_HINT = 'Pluto, Voyager 1, Vega…';
     const goInput = el('input', {
         type: 'text', class: 'rubin-tool rubin-map-go-input', role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false',
         'aria-controls': 'rubin-map-go-list', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'go',
-        placeholder: `Type a name (${GO_SYSTEMS.length} places)`, 'aria-label': 'Go to a star system: type its name, or choose from the list',
+        placeholder: GO_HINT, 'aria-label': 'Go to a planet, moon, spacecraft, star or black hole: type its name, or choose from the list',
     });
-    const goList = el('ul', { id: 'rubin-map-go-list', class: 'rubin-map-go-list', role: 'listbox', 'aria-label': 'Star systems, nearest first' });
+    const goList = el('ul', { id: 'rubin-map-go-list', class: 'rubin-map-go-list', role: 'listbox', 'aria-label': 'Places to go, nearest first' });
+    /* A line under the map's controls for a place the map can only point to. */
+    const goNote = el('p', { class: 'rubin-note rubin-map-go-note', role: 'status' });
+    goNote.hidden = true;
+    const sayWay = (text) => { goNote.textContent = text; goNote.hidden = !text; };
     /* "Zoom on" steps for each neighbour that has them, shown while there. */
     const zoomRows = new Map(system.systems.filter((on) => on.system.rungs).map((on) => [on.system.id, el('span', { class: 'rubin-map-zoom-on' })]));
     /* Called once the map is somewhere new: the sky photo's words follow it (set below). */
@@ -2125,6 +2134,7 @@ function drawMap(digest) {
     }
     function goTo(target, toView = homeView(target)) {
         if (locked) return;
+        sayWay('');
         cancelAnimationFrame(travelling);
         cancelAnimationFrame(centring);
         travelling = centring = 0;
@@ -2458,7 +2468,29 @@ function drawMap(digest) {
     const goBox = el('span', { class: 'rubin-map-go' });
     goBox.append(goInput, goList);
     goList.hidden = true;
-    const goOptions = new Map(GO_SYSTEMS.map((s) => {
+    /* The Solar System's own things (owner, 2026-12-28; js/gosearch.js): each with its mark
+       from the map as its symbol. Built once; a craft's place is looked up when chosen,
+       since fresher tracks may have come. */
+    const GO_SOLAR = solarPlaces({ planets: data.planets, moons: data.moons, marks: data.marks, crafts: crafts.shown, dark: sections(digest).largeIfDark });
+    const GO_ALL = [GO_SYSTEMS[0], ...GO_SOLAR, ...GO_SYSTEMS.slice(1)];
+    const solarSymbol = (p) => {
+        const box = svg('svg', { class: 'rubin-map-go-symbol', width: CAP_W, height: CAP_H, viewBox: `0 0 ${CAP_W} ${CAP_H}`, 'aria-hidden': 'true' });
+        const [x, y] = [CAP_W / 2, CAP_H / 2];
+        if (p.kind === 'craft') box.append(craftGlyph(x, y, p.active));
+        else if (p.kind === 'object') box.append(mark(MARK_STYLE[p.markKind], x, y, 5, C.space));
+        else if (p.kind === 'card') box.append(svg('circle', { cx: x, cy: y, r: 3, fill: 'none', stroke: C.muted, 'stroke-width': 1.5 }));
+        else box.append(svg('circle', { cx: x, cy: y, r: p.kind === 'moon' ? 2.5 : 3.5, fill: C.muted }));
+        return box;
+    };
+    const goOptions = new Map(GO_ALL.map((s) => {
+        if (s.kind) {
+            const option = el('li', { id: `rubin-go-${s.id}`, class: 'rubin-map-go-option', role: 'option', 'aria-selected': 'false', 'aria-label': `${s.name}, ${s.far}` });
+            option.append(solarSymbol(s), el('span', { class: 'rubin-map-go-name' }, s.name), el('span', { class: 'rubin-map-go-far' }, s.far));
+            option.addEventListener('pointerdown', (e) => e.preventDefault());
+            option.addEventListener('click', () => chooseSystem(s));
+            goList.append(option);
+            return [s.id, option];
+        }
         const option = el('li', { id: `rubin-go-${s.id}`, class: 'rubin-map-go-option', role: 'option', 'aria-selected': 'false', 'data-place': s.id });
         const at = PLACES[s.id];
         const far = s.id === 'sun' ? 'home' : s.farText ?? `${(Math.hypot(at.cx, at.cy, at.cz ?? 0) / AU_PER_LIGHT_YEAR).toFixed(1)} ly`;
@@ -2466,7 +2498,7 @@ function drawMap(digest) {
         hoverDetails(name, [[s.name, systemTypeText(s)]]);
         /* Its planets, if any: a ring with a dot and how many are confirmed, and "+n?" for
            candidates; the hover says which. */
-        const known = s.id === 'sun' ? SUN_PLANETS : planetSummary(NEIGHBOURS.find((n) => n.id === s.id)?.planets ?? [], s.name);
+        const known = s.id === 'sun' ? SUN_PLANETS : planetSummary(s.planets ?? NEIGHBOURS.find((n) => n.id === s.id)?.planets ?? [], s.name);
         option.append(starSymbol(s), name);
         if (known.confirmed || known.candidates) option.append(planetMark(known));
         option.append(el('span', { class: 'rubin-map-go-far' }, far));
@@ -2483,7 +2515,8 @@ function drawMap(digest) {
     const goFilter = { kinds: new Set(), planets: false };
     const goNone = el('li', { class: 'rubin-map-go-none', role: 'presentation' }, 'Nothing here matches the filter.');
     goNone.hidden = true;
-    goList.append(goNone);
+    const goMore = el('li', { class: 'rubin-map-go-none', role: 'presentation' }, 'Moons, spacecraft and every other object here: type a name.');
+    goList.append(goNone, goMore);
     let goShown = [];
     let goActive = -1;
     function setGoActive(k) {
@@ -2496,7 +2529,12 @@ function drawMap(digest) {
         } else goInput.removeAttribute('aria-activedescendant');
     }
     function openGo() {
-        goShown = findSystems(goInput.value, filterSystems(GO_SYSTEMS, goFilter));
+        const typed = goInput.value.trim();
+        const filtering = goFilter.kinds.size > 0 || goFilter.planets;
+        /* The filter is about star systems, so with it on only they are searched. */
+        goShown = findSystems(typed, filtering ? filterSystems(GO_SYSTEMS, goFilter) : typed ? GO_ALL : GO_ALL.filter((s) => s.listed ?? true));
+        goNone.textContent = nothingFound(typed, filtering && findSystems(typed, GO_ALL).length > 0);
+        goMore.hidden = Boolean(typed) || filtering;
         for (const [id, option] of goOptions) option.hidden = !goShown.some((s) => s.id === id);
         goNone.hidden = goShown.length > 0;
         goList.hidden = false;
@@ -2513,7 +2551,45 @@ function drawMap(digest) {
         goInput.value = '';
         closeGo();
         goInput.blur();
-        if (PLACES[s.id]) goTo(PLACES[s.id]);
+        if (s.wayOnly) goWay();
+        else if (s.kind) goSolar(s);
+        else if (PLACES[s.id]) goTo(PLACES[s.id]);
+    }
+    /* To something of the Solar System's: picked, as a click on it would (its orbit, its
+       size, its card), and the map about it, wide enough to hold the Sun, or what it
+       circles. A craft is turned on, since it is what was asked for, but not saved for the
+       next visit as a tick in its menu is. What has only a card shows that. */
+    function goSolar(s) {
+        if (locked) return;
+        if (s.kind === 'card') {
+            if (document.fullscreenElement) document.exitFullscreen(); else setFilling(false);
+            select(s.key, true, { scrollTo: true });
+            return;
+        }
+        if (s.kind === 'craft') {
+            craftShown.add(s.key.slice(6));
+            syncCraft();
+            fetchCraftTracks();
+        }
+        const body = PICKABLE[s.key]?.body ?? s.body;
+        if (pickers.has(s.key)) select(s.key, true);
+        else { bodiesPicked.add(s.key); notePick(s.key, true); }
+        const home = homeView(PLACES.sun);
+        goTo(PLACES.sun, closeUp({ x: body.x, y: body.y, z: body.z ?? 0 }, Math.min(s.viewAU, home.radiusAU), PLACES.sun));
+        focus = { x: body.x, y: body.y, z: body.z ?? 0 };
+    }
+    /* To the centre of the galaxy, which no map here reaches: the widest one, from above
+       the galaxy, with the arrow toward it, and how far in words. */
+    function goWay() {
+        if (locked) return;
+        if (PLACES.neighborhood) {
+            setDepth(true, ABOVE_GALAXY);
+            goTo(PLACES.neighborhood);
+            sayWay(sagAText(NEIGHBORHOOD_PC * AU_PER_PARSEC / AU_PER_LIGHT_YEAR));
+        } else {
+            goTo(PLACES.both);
+            sayWay(sagAText(PLACES.both.radiusAU / AU_PER_LIGHT_YEAR));
+        }
     }
     goInput.addEventListener('focus', openGo);
     goInput.addEventListener('click', () => { if (goList.hidden) openGo(); });
@@ -2542,7 +2618,7 @@ function drawMap(digest) {
         const n = filterSystems(GO_SYSTEMS, goFilter).length;
         const on = goFilter.kinds.size || goFilter.planets;
         filterCount.textContent = on ? `${n} of ${GO_SYSTEMS.length} places shown` : `All ${GO_SYSTEMS.length} places shown`;
-        goInput.placeholder = on ? `Type a name (${n} of ${GO_SYSTEMS.length} places)` : `Type a name (${GO_SYSTEMS.length} places)`;
+        goInput.placeholder = on ? `Type a name (${n} of ${GO_SYSTEMS.length} places)` : GO_HINT;
         filter.box.querySelector('button').textContent = on ? 'Filter (on) ▾' : 'Filter ▾';
         if (!goList.hidden) openGo();
     };
@@ -2577,7 +2653,7 @@ function drawMap(digest) {
     }
     /* Under the bar: where the map is and how near, and the steps in where it has some. */
     const under = el('div', { class: 'rubin-map-controls rubin-map-under' });
-    under.append(readout);
+    under.append(readout, goNote);
     /* Each neighbour's steps in (its rungs): at Alpha Centauri, Proxima and the pair; at
        Barnard's Star, whose whole view holds Mercury's orbit for scale with the four planets
        bunched at its middle, those planets, then the innermost (owner, 2026-11-18: "to
@@ -2714,7 +2790,8 @@ function drawMap(digest) {
         holding('details', { class: 'rubin-table-view rubin-map-guide' },
             el('summary', {}, 'How to read the map'),
             guide(`Distances are along that plane, so anything well above or below it, on a steeply tilted orbit or as Alpha Centauri is, sits closer in than it truly is; its details give both, and "3D" shows true distances. An orbit not yet known well enough is not drawn, and the map says so beside the object. The map cannot show size (at the whole map even Jupiter would be far smaller than a pixel), so the two bodies picked last are drawn under it beside the familiar bodies nearest them in size, all to one scale. Where a size is estimated from brightness, the solid disc is its size if its surface is bright and the dashed ring its size if it is dark.`),
-            guide(`"Go to" takes the map to any of the ${system.systems.length} star systems within a million AU (15.8 light years) of the Sun, each where it is on that date, and "Galactic street" holds them all. The fainter marks are Hydrogen `, tundrWord('Tundrs'), `, usually called brown dwarfs. A pair whose orbit is known is drawn on it once there is room; others stay one mark. Dashed circles about stars are their planets' orbits at the right size, tilt unknown, with disputed planets marked as candidates; about a star whose planets all lie close in, Mercury's orbit is drawn for scale (Barnard's Star's four planets would fit inside it ten times over). Picking Proxima draws its orbit about A and B, dashed, as it is known only roughly. There an arrow points toward SagA (Sagittarius A*), the supermassive black hole at the centre of the Milky Way, ${SAG_A.lightYears.toLocaleString('en-US')} light years away; from another star system, a second points toward Earth. The hatching on the map, as on the ruler, is where nothing has yet been seen.`),
+            guide('"Go to" finds anything here by name: a planet, a moon, a spacecraft, one of the distant objects, a star or a black hole. Sagittarius A*, at the centre of the galaxy, is far past the map, so it shows the way there.'),
+            guide(`Its list holds each of the ${system.systems.length} star systems within a million AU (15.8 light years) of the Sun, each where it is on that date, and "Galactic street" holds them all. The fainter marks are Hydrogen `, tundrWord('Tundrs'), `, usually called brown dwarfs. A pair whose orbit is known is drawn on it once there is room; others stay one mark. Dashed circles about stars are their planets' orbits at the right size, tilt unknown, with disputed planets marked as candidates; about a star whose planets all lie close in, Mercury's orbit is drawn for scale (Barnard's Star's four planets would fit inside it ten times over). Picking Proxima draws its orbit about A and B, dashed, as it is known only roughly. There an arrow points toward SagA (Sagittarius A*), the supermassive black hole at the centre of the Milky Way, ${SAG_A.lightYears.toLocaleString('en-US')} light years away; from another star system, a second points toward Earth. The hatching on the map, as on the ruler, is where nothing has yet been seen.`),
             guide(`"Galactic block" (815 light years) and "Galactic neighborhood" (6,520) show Gaia's stars, each placed to within 1%; point at one, or tap it, for its distance, its light against the Sun's, and its colour. Each view leaves out stars too faint for Gaia to have caught all the way to its edge, which would otherwise seem to crowd about the Sun; they thin out about 4,000 light years away. Famous objects are named once a place reaches them: in the block, Vega, Arcturus, Aldebaran, Polaris, Betelgeuse and Antares, the Hyades and Pleiades clusters, the neutron star RX J1856.5-3754, and Gaia BH21, about 650 light years away, the nearest black hole known; in the neighborhood also Rigel, Deneb, the Vela pulsar, the Orion Nebula, Tabby's Star, and twenty more black holes, Gaia BH1, BH2 and BH3 among them. The black holes are those Gaia's fourth data release confirmed, out to the neighborhood's edge; the rest of the notables are mostly too bright for Gaia, so they are placed from other measurements, and their details say where those disagree, as for Betelgeuse. Each is in "Go to", whose Filter narrows the list by what a place holds: kinds of star, giants and supergiants, white dwarfs, neutron stars, black holes, tundrs on their own, clusters and nebulae, or confirmed planets. In the neighborhood, "From above the galaxy" turns the map to look down on the Milky Way's disk from its north pole (the flat map looks down on Earth's orbit, tipped about 60° to it); there the spiral arms lie flat, each a band as wide as the regions where massive stars are forming spread about it, hatched where no such region has yet been measured.`),
             guide(`"3D" tips the map over to show depth: drag it, or use the arrow keys, to turn and tip it. A dashed line drops from each body to the plane of the rings, showing how far above or below it the body is. Behind the map is the sky, as if seen through a lens 90 degrees wide: the Milky Way, drawn from how crowded Gaia found the sky with stars. From above, that is the sky toward the south pole of Earth's orbit; in 3D it turns with the map. The galaxy's disk is about 1,000 light years thick and everything on the map lies deep inside it, so the galaxy cannot be drawn to scale; the sky is the truest picture of it from here.`),
             guide(`"Show" turns the sky, Gaia's stars, the distance rings, the hatching and the plane lines on or off. "Spacecraft" adds the spacecraft sent out to do science, working and not, each where it is: those flying free on the paths JPL's Horizons gives, and those orbiting a planet or the Moon, or looping about the points 1.5 million km from Earth where the Sun's and Earth's pulls balance, beside that body. Satellites in orbit about Earth are left out: most are commercial.`),

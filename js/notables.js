@@ -33,6 +33,20 @@ export const NOTABLES = [
         ],
     },
     {
+        /* Added 2026-12-28: one of the goals' own examples (NOTES.md, goal 3). One of Gaia's
+           1% stars itself: its place and parallax are Gaia DR4's (source_id
+           2635476908753563008, epoch 2017.5), as saved in tools/gaiastars/raw: 80.2095 mas
+           less its tentative bias of -0.0528, so 80.2623 mas. */
+        id: 'trappist1', found: 'in 1999, in a survey for cool, faint stars nearby (Gizis et al. 2000); its planets, by the TRAPPIST telescope in Chile and others (Gillon et al. 2016 and 2017)', name: 'TRAPPIST-1', kind: 'star', type: 'M8 V', ra: 346.6269110, dec: -5.0437279, pc: 12.459,
+        where: 'in Aquarius', source: "Gaia DR4's parallax, corrected by its tentative bias (Gaia Collaboration, Brown et al. 2026)",
+        planets: ['b', 'c', 'd', 'e', 'f', 'g', 'h'],
+        facts: [
+            ['A red dwarf only a little wider than Jupiter,', 'too faint to see without a large telescope'],
+            ['Seven rocky planets, all roughly Earth\'s size,', 'circle closer to it than Mercury does to the Sun'],
+            ['Up to four of them', 'may be the right warmth for liquid water'],
+        ],
+    },
+    {
         id: 'aldebaran', found: 'by eye, since antiquity', name: 'Aldebaran', kind: 'star', type: 'K5 III', ra: 68.98016, dec: 16.50930, pc: 20.43,
         where: 'in Taurus', source: 'Hipparcos (van Leeuwen 2007)',
         facts: [
@@ -57,7 +71,7 @@ export const NOTABLES = [
         ],
     },
     {
-        id: 'polaris', found: 'by eye, since antiquity', name: 'Polaris', kind: 'star', type: 'F8 Ib', ra: 37.95456, dec: 89.26411, pc: 133,
+        id: 'polaris', found: 'by eye, since antiquity', name: 'Polaris', aliases: ['North Star', 'Pole Star'], kind: 'star', type: 'F8 Ib', ra: 37.95456, dec: 89.26411, pc: 133,
         where: 'in Ursa Minor', source: 'Hipparcos (van Leeuwen 2007); 447 by its companion (Bond et al. 2018)',
         farWords: 'About 430 to 450 light years',
         facts: [
@@ -66,7 +80,7 @@ export const NOTABLES = [
         ],
     },
     {
-        id: 'pleiades', found: 'by eye, since antiquity', name: 'Pleiades', kind: 'cluster', type: 'CL', ra: 56.85, dec: 24.1167, pc: 136,
+        id: 'pleiades', found: 'by eye, since antiquity', name: 'Pleiades', aliases: ['Seven Sisters', 'M45'], kind: 'cluster', type: 'CL', ra: 56.85, dec: 24.1167, pc: 136,
         where: 'in Taurus', source: 'Gaia DR2 (Gaia Collaboration, Babusiaux et al. 2018)',
         facts: [
             ['The Seven Sisters:', 'over a thousand stars born together, about 100 million years ago'],
@@ -111,7 +125,7 @@ export const NOTABLES = [
         ],
     },
     {
-        id: 'orionnebula', found: 'through a telescope, by Nicolas-Claude Fabri de Peiresc, 26 November 1610 (in his notes, published by Bigourdan in 1916)', name: 'Orion Nebula', kind: 'nebula', type: 'NEB', ra: 83.82208, dec: -5.39111, pc: 414,
+        id: 'orionnebula', found: 'through a telescope, by Nicolas-Claude Fabri de Peiresc, 26 November 1610 (in his notes, published by Bigourdan in 1916)', name: 'Orion Nebula', aliases: ['M42'], kind: 'nebula', type: 'NEB', ra: 83.82208, dec: -5.39111, pc: 414,
         where: 'in Orion', source: 'its stars\' parallaxes by radio (Menten et al. 2007)',
         facts: [
             ['A cloud of gas where stars are being born,', 'lit by young, hot stars at its heart'],
@@ -123,7 +137,7 @@ export const NOTABLES = [
            parallax are Gaia DR4's (source_id 2081900940499099136, epoch 2017.5), as saved in
            tools/gaiastars/raw: 2.2317 mas less its tentative bias of -0.0519, so 2.2837 mas.
            DR3 had 2.2545 mas, 443.6 pc. */
-        id: 'tabby', found: "its dips, by Planet Hunters volunteers in the Kepler telescope's data (Boyajian et al. 2016)", name: "Tabby's Star", kind: 'star', type: 'F3 V', ra: 301.5643153, dec: 44.4568365, pc: 437.9,
+        id: 'tabby', found: "its dips, by Planet Hunters volunteers in the Kepler telescope's data (Boyajian et al. 2016)", name: "Tabby's Star", aliases: ['KIC 8462852', "Boyajian's Star"], kind: 'star', type: 'F3 V', ra: 301.5643153, dec: 44.4568365, pc: 437.9,
         where: 'in Cygnus', source: "Gaia DR4's parallax, corrected by its tentative bias (Gaia Collaboration, Brown et al. 2026)",
         facts: [
             ['KIC 8462852: a star a little hotter than the Sun', 'that dims, now and then, by as much as a fifth'],
@@ -199,7 +213,9 @@ export const NOTABLE_LIST = [
                 ['How far:', `from ${n.source}`],
             ],
             system: {
-                id: n.id, name: n.name, confirmedPlanets: 0,
+                id: n.id, name: n.name, aliases: [...(n.aliases ?? []), ...(n.planets ?? []).map((p) => `${n.name} ${p}`)],
+                confirmedPlanets: n.planets?.length ?? 0,
+                planets: (n.planets ?? []).map((p) => ({ name: `${n.name} ${p}`, status: 'confirmed' })),
                 farText: n.farWords ? `~${n.farWords.replace(/^About /, '').replace(/ light years$/, '')} ly` : `${lightYears(n.pc)} ly`,
                 typeText: `${n.name}: ${KIND_WORDS[n.kind]}, ${n.where}`,
                 members: [{ key: `body:${n.id}`, name: n.name, type: n.type }],

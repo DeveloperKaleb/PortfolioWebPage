@@ -549,14 +549,17 @@ export function systemTypeText(system) {
 }
 
 /* The systems whose name, or any member's, holds what was typed: letters and digits only,
-   in any case, so "barnards" finds Barnard's Star and "proxima" Alpha Centauri. Those whose
-   own name starts with it first; otherwise in the list's order. */
+   in any case, so "barnards" finds Barnard's Star and "proxima" Alpha Centauri; and any
+   other name it goes by (aliases). Those it names exactly first, then those whose own
+   name starts with it; otherwise in the list's order. */
 export function findSystems(query, systems = SYSTEMS) {
     const plain = (text) => text.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
     const q = plain(query);
     if (!q) return systems;
-    const hits = systems.filter((s) => [s.name, ...s.members.map((m) => m.name)].some((n) => plain(n).includes(q)));
-    return [...hits.filter((s) => plain(s.name).startsWith(q)), ...hits.filter((s) => !plain(s.name).startsWith(q))];
+    const own = (s) => [s.name, ...(s.aliases ?? [])].map(plain);
+    const hits = systems.filter((s) => [...own(s), ...s.members.map((m) => plain(m.name))].some((n) => n.includes(q)));
+    const rank = (s) => (own(s).includes(q) ? 0 : own(s).some((n) => n.startsWith(q)) ? 1 : 2);
+    return [0, 1, 2].flatMap((r) => hits.filter((s) => rank(s) === r));
 }
 
 /* "Go to"'s filter (owner, 2026-11-19): by what a system holds, and whether it has

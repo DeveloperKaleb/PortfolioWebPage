@@ -3460,6 +3460,18 @@ decisions:
   and to the galaxy's centre. In the list its symbol is a dark band ringed in white (black
   holes and neutron stars have no spectral type: `starKind('BH')`, `'NS'`) over its star's
   yellow.
+- **Go to finds everything by name** (owner, 2026-12-28, from a review against the goals:
+  goal 3 says "let anyone find one by name", but Pluto, Jupiter, the Moon, Voyager and
+  TRAPPIST-1 all found nothing). `js/gosearch.js` adds rows for the planets and tundrs,
+  round moons, marked objects, spacecraft and the objects with only a card. Choosing one
+  picks it, as a click on it would, and shows it from a view wide enough to hold the Sun
+  (`solarViewAU`) or, for a moon, its parent. A craft is turned on for the visit, not
+  saved. With nothing typed the list stays short (planets, tundrs, named worlds that
+  pass, systems, notables); the rest are found by typing. With the filter on only star
+  systems are searched, and an empty result says the filter is hiding the name.
+  Sagittarius A* cannot be shown (26,670 light years, about four times the neighborhood's
+  edge), so it goes to the neighborhood from above the galaxy, where the "Toward SagA"
+  arrow is, and says how far. TRAPPIST-1 joined the notables, placed by Gaia DR4.
 - **"Go to"'s filter** (owner, 2026-11-19; `GO_KINDS`, `filterSystems` in js/centauri.js):
   a Filter menu beside the box, by kind - white stars, yellow, orange and red dwarfs; white
   dwarfs, neutron stars, black holes; Hydrogen Tundrs on their own (not those orbiting a

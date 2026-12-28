@@ -7,10 +7,10 @@ import { holdsNotable, BLOCK_PC, NEIGHBORHOOD_PC, STREET_PC } from '../../js/sta
 const byId = Object.fromEntries(NOTABLE_LIST.map((n) => [n.id, n]));
 
 describe('the notable objects', () => {
-    it('are the fourteen the owner chose and the black holes, each with an id of its own', () => {
+    it('are the fifteen chosen and the black holes, each with an id of its own', () => {
         expect(NOTABLE_LIST.filter((n) => n.kind !== 'blackhole').map((n) => n.id).sort()).toEqual([
             'aldebaran', 'antares', 'arcturus', 'betelgeuse', 'deneb', 'hyades',
-            'orionnebula', 'pleiades', 'polaris', 'rigel', 'rxj1856', 'tabby', 'vega', 'velapulsar',
+            'orionnebula', 'pleiades', 'polaris', 'rigel', 'rxj1856', 'tabby', 'trappist1', 'vega', 'velapulsar',
         ]);
         expect(new Set(NOTABLE_LIST.map((n) => n.id)).size).toBe(NOTABLE_LIST.length);
         const systemIds = new Set(SYSTEMS.map((s) => s.id));
@@ -25,7 +25,7 @@ describe('the notable objects', () => {
     });
 
     it('are marked in the block or only from the neighborhood, by where they are', () => {
-        for (const id of ['vega', 'arcturus', 'aldebaran', 'hyades', 'rxj1856', 'polaris', 'pleiades', 'betelgeuse', 'antares', 'gaiabh21']) {
+        for (const id of ['vega', 'arcturus', 'trappist1', 'aldebaran', 'hyades', 'rxj1856', 'polaris', 'pleiades', 'betelgeuse', 'antares', 'gaiabh21']) {
             expect(byId[id].rungPc).toBe(BLOCK_PC);
             expect(holdsNotable(BLOCK_PC, byId[id].pc)).toBe(true);
         }
@@ -82,6 +82,8 @@ describe('the kinds they bring', () => {
         /* Every DR4 black hole within the neighborhood's 2,000 pc (owner, 2026-12-14): Gaia BH7, 2,118 pc out, is not. */
         expect(ids(['blackhole'])).toEqual(['gaiabh1', 'gaiabh11', 'gaiabh12', 'gaiabh14', 'gaiabh16', 'gaiabh17', 'gaiabh18', 'gaiabh19', 'gaiabh2', 'gaiabh20', 'gaiabh21', 'gaiabh22', 'gaiabh23', 'gaiabh24', 'gaiabh25', 'gaiabh26', 'gaiabh3', 'gaiabh4', 'gaiabh5', 'gaiabh6', 'gaiabh8']);
         expect(ids(['white'])).toEqual(['tabby', 'vega']);
+        expect(ids(['red'])).toEqual(['trappist1']);
+        expect(filterSystems(systems, { planets: true }).map((s) => s.id)).toEqual(['trappist1']);
         const offered = new Set(GO_KINDS.map((k) => k.id));
         for (const s of systems) for (const k of kindsOf(s)) expect(offered.has(k)).toBe(true);
     });
