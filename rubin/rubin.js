@@ -14,7 +14,7 @@ import {
     DIGEST_URL, CHANGES_URL, SPACECRAFT_URL, FILTER_FROM, matchesQuery, initialView, zoomAt, panBy, toWorld, ringRadii, ringLabel, ringLabelSpot, glideView, journeyView, unseenHoles,
     projector, FLAT, TILT_3D, ABOVE_GALAXY, turnBy, ringStretch, orbitOnMap, centredOn, atHome,
     zoomLevel, MAP_ZOOM, maxZoomOf, minZoomOf, mapSizeFor, PHONE_MAP_GUTTER, fullScreenSizeFor, resizedView, PLANET_DRAW_PX, PLANET_LABEL_PX, MOON_DRAW_PX, planeText, summary, sections, displayName, sizeOf, flagsOf,
-    whyWatched, changeLines, chartData, mapData, percent, kilometres, au, longDate, CHART_RANGE, discoveryText,
+    whyWatched, chartData, mapData, percent, kilometres, au, longDate, CHART_RANGE, discoveryText,
     rubinStatus, brightnessText, crossCheckText, offsetText, KIND_LABEL, properName, placeLabels, LABEL, PHONE_LABEL, nasaImages, knownRow, knownWorlds, isKnownShape,
     sizeRange, STAR_SIZES, sizeLineup, lineupText, lineupSubjects, LINEUP_PX,
 } from '../js/rubinview.js';
@@ -29,6 +29,7 @@ import {
 } from '../js/faredge.js';
 import { RUBIN_COLORS as C, STAR_TYPE_COLORS } from '../js/rubincolors.js';
 import { NOTABLE_LIST, notableViewPc } from '../js/notables.js';
+import { newsStories, newsHeadline } from '../js/news.js';
 import { solarPlaces, SAG_A_ROW, sagAText, nothingFound } from '../js/gosearch.js';
 import { centauriOn, places, proximaOrbit, SYSTEMS, NEIGHBOURS, planetSummary, starKind, memberTypeText, systemTypeText, findSystems, GO_KINDS, kindsOf, filterSystems, AU_PER_LIGHT_YEAR, seenNearOf, seenNearOfPair, SAG_A, towardSagA, farDistanceText, farPlaneText, AU_PER_PARSEC, skyToMap } from '../js/centauri.js';
 import { funFact } from '../js/funfacts.js';
@@ -3411,6 +3412,37 @@ function headline(id, text) {
 }
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/* One story of the month's news (js/news.js). Each name opens its card, where it has one;
+   a long list of names is folded. */
+const NEWS_NAMES = 10;
+function newsItem({ lead, text, names, nameFirst }) {
+    const item = el('li', {});
+    const list = el('span', { class: 'rubin-news-names' });
+    names.forEach(({ designation, name, note }, k) => {
+        /* The comma or full stop is kept on the name's own line. */
+        const end = k < names.length - 1 ? ',' : '.';
+        const word = el('span', { class: 'rubin-nowrap' });
+        if (k) list.append(' ');
+        list.append(word);
+        if (pickers.has(designation)) {
+            const button = el('button', { type: 'button', class: 'rubin-term' }, name);
+            button.addEventListener('click', () => select(designation, true, { scrollTo: true }));
+            word.append(button);
+        } else word.append(name);
+        if (note) list.append(` (${note})${end}`);
+        else word.append(end);
+    });
+    item.append(el('strong', {}, lead), ' ');
+    if (nameFirst) { item.append(list, ' ', text); return item; }
+    if (text) item.append(text, ' ');
+    if (names.length > NEWS_NAMES) {
+        const fold = el('details', { class: 'rubin-table-view' });
+        fold.append(el('summary', {}, `Show all ${names.length}`), list);
+        item.append(fold);
+    } else item.append(list);
+    return item;
+}
+
 async function render() {
     foldSections();
     headline('rubin-method', 'how the chance is worked out');
@@ -3453,9 +3485,13 @@ async function render() {
         const first = changes.from === null;
         list.replaceChildren(...(first
             ? [el('li', {}, `This is the first digest, so everything in it is new: ${digest.entries.length} objects listed.`)]
-            : changeLines(changes.entries, byDesignation).map((line) => el('li', {}, line))));
+            : newsStories(changes.entries, byDesignation).map(newsItem)));
         if (!first && changes.entries.length === 0) list.replaceChildren(el('li', {}, 'Nothing changed since last month.'));
-        headline('rubin-changes', first ? 'the first digest: everything is new' : changes.entries.length ? plural(list.children.length, 'change') : 'nothing changed');
+        const line = first ? 'the first digest: everything is new' : newsHeadline(changes.entries, byDesignation);
+        headline('rubin-changes', line);
+        const news = document.querySelector('#rubin-news a');
+        news.textContent = `New this month: ${line}`;
+        news.hidden = false;
         document.getElementById('rubin-changes').hidden = false;
     } catch {
         /* No changes file reachable: the section stays hidden. */

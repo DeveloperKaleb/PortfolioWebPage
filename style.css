@@ -2219,6 +2219,27 @@ main.rubin {
     padding-left: 20px;
 }
 
+.rubin-changes > li {
+    margin-bottom: 10px;
+}
+
+/* The month's news in a line above the map, its room kept until it comes. */
+.rubin-news {
+    max-width: 640px;
+    min-height: 1.5em;
+    margin: 0 auto 16px;
+    text-align: center;
+}
+
+html.phone .rubin-news {
+    display: none;
+}
+
+/* Names in the news are touched one by one on a phone, so they stand apart. */
+html.phone .rubin-news-names .rubin-term {
+    padding: 8px 2px;
+}
+
 .rubin-figure {
     margin: 12px 0;
 }

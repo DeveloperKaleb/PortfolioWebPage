@@ -13,7 +13,7 @@
  * already caused confusion once. See NOTES.md.
  */
 
-const VERSION = '20261228-1232';
+const VERSION = '20261228-1243';
 const CACHE = `portfolio-${VERSION}`;
 const BASE = '/PortfolioWebPage';
 
@@ -77,6 +77,7 @@ const PRECACHE = [
     `${BASE}/js/starview.js`,
     `${BASE}/js/notables.js`,
     `${BASE}/js/gosearch.js`,
+    `${BASE}/js/news.js`,
     `${BASE}/js/blackholes.js`,
     `${BASE}/js/spiralarms.js`,
     `${BASE}/js/masers.js`,

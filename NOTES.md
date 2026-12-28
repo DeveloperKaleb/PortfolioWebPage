@@ -4960,13 +4960,32 @@ changes on the Solar System tab:
   note above: Alpha Centauri's distance, Proxima, and what the hatching means. The two
   light paragraphs no longer both end with the time to the outer limit: it is said on the
   first visit's light when there is one.
-- **What changed this month** (72 lines, 30 of them "... no longer qualifies") is
-  `changeLines`: passing changes and flags one line each, the rest gathered (brightness
+- **What changed this month** *(replaced 2026-12-28, "The news in plain words" below)*
+  (72 lines, 30 of them "... no longer qualifies") was `changeLines`: passing changes and flags one line each, the rest gathered (brightness
   revisions one line per method). Also fixed: "X is now differs from jpl" - flags now read
   "X gained a flag: Differs from JPL".
 - **The far edge's two figures** are one sentence pair with the warning once
   (`bunchingPairText`), still each with its count and each chance beside the warning, as
   its tests require; separate sentences when the counts differ.
+
+## The news in plain words, and first (owner, 2026-12-28)
+
+From the review against the goals. Goal 4 is "show what is new, first", but on a computer
+the news was three and a half screens down; goal 2 is plain words, but it said "2
+brightnesses revised (Rubin via the MPC: g and r (Jester et al. 2005)): 2002 KX14, H 4.71 to
+4.95". Now:
+- **Where:** straight after the map, which stays first (owner, 2026-11-19), with one line
+  above the map leading to it (`#rubin-news`; not on a phone, where the news already heads
+  the sections with its own line).
+- **Words** (`js/news.js`): up to two objects on strange orbits told one by one, then short
+  groups - probably round, could be big, measured again, left the list - each name opening
+  its card. H changes are said as light, "26% fainter": a size would be a guess where the
+  size was measured another way. Method names and flags stay on the cards.
+- **Kept honest:** joining the list is not being discovered (most were found years ago;
+  Rubin's own finds are counted from the MPC's discoverer), an orbit marked uncertain says
+  how short a time it was followed, "probably round" says some scientists disagree when
+  any is disputed, and an object leaves "usually" for size, since the changes file does not
+  record why.
 
 ## Rule: picture analysis stands for dark skies (owner, 2026-11-23)
 

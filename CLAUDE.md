@@ -88,7 +88,7 @@ called the same thing in both places, and Tic-Tac-Toe nearly is (`tictactoe`).
 
 **Game/toy logic split (pure logic in `js/`, DOM/state in `entertainment/`):**
 
-The pure layer is fifty-two modules, all free of `document`/DOM calls so they stay testable
+The pure layer is fifty-three modules, all free of `document`/DOM calls so they stay testable
 under Vitest without a browser:
 
 - `js/logic.js` — grid HTML generation, Snake movement/collision maths, Tetris piece
@@ -237,6 +237,9 @@ under Vitest without a browser:
 - `js/notables.js` — the galactic map's notable objects (Vega, Betelgeuse, the Pleiades,
   Gaia BH1 and the rest): where each is, its words and sources, the place whose map first
   holds it, and its row in "Go to". See NOTES.md.
+- `js/news.js` — "What changed this month" in plain words: the changes file's entries as a
+  few short stories (`newsStories`) and one line (`newsHeadline`). No H, method names or
+  flag labels; every flag needs its words in `FLAG_NEWS` (tests check).
 - `js/gosearch.js` — what "Go to" finds beyond the star systems: the planets, moons, marked
   objects, spacecraft and card-only objects as rows (`solarPlaces`), Sagittarius A*
   (`SAG_A_ROW`, which only points the way), and the words when nothing is found. See
