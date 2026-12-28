@@ -3255,7 +3255,7 @@ function showNotice(digest) {
             parts.push(newer);
         }
     }
-    for (const line of updateText(nextUpdates({ now, status, finkFetchedMonth: obs.finkFetchedMonth }))) {
+    for (const line of updateText(nextUpdates({ now, status, finkFetchedMonth: obs.finkFetchedMonth, collected: digest.date }))) {
         parts.push(el('p', { class: 'rubin-notice-update' }, line));
     }
     box.classList.toggle('rubin-notice-off-sky', status.offSky);

@@ -32,6 +32,8 @@ A static, vanilla HTML/CSS/JS personal portfolio site with no build step. It is 
 
 ## Commands
 
+- After a fresh clone: `npm install` (`node_modules/` is not in git since 2026-12-28; only
+  the tests need it)
 - Run all tests: `npm test` (runs `vitest`)
 - Run a single test file: `npx vitest run tests/routes/routes.test.js`
 - Run tests matching a name: `npx vitest run -t "wall collision"`

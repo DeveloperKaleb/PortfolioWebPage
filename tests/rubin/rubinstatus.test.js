@@ -70,6 +70,20 @@ describe('When the page next changes', () => {
         expect(nextRun(new Date('2026-10-05T05:59:00Z')).toISOString()).toBe('2026-10-05T06:00:00.000Z');
     });
 
+    test('on a Monday, today is named until its data arrives, then next Monday', () => {
+        const on = (now, collected) => {
+            const up = nextUpdates({ now: new Date(now), status: { offSky: false }, finkFetchedMonth: '2026-12', collected });
+            return [up.refresh, up.data].map((d) => d.toISOString().slice(0, 10));
+        };
+        expect(on('2027-01-04T12:00:00Z', '2026-12-28')).toEqual(['2027-01-04', '2027-01-04']);
+        expect(on('2027-01-04T20:00:00Z', '2027-01-04')).toEqual(['2027-01-11', '2027-01-11']);
+        /* A run that slips past midnight UTC is still awaited, and counts once in. */
+        expect(on('2027-01-05T01:00:00Z', '2026-12-28')[0]).toBe('2027-01-04');
+        expect(on('2027-01-05T02:00:00Z', '2027-01-05')[0]).toBe('2027-01-11');
+        /* A run that never came is not awaited for ever. */
+        expect(on('2027-01-05T07:00:00Z', '2026-12-28')[0]).toBe('2027-01-11');
+    });
+
     test('observing, with this month pulled: new Rubin data on the first run of next month', () => {
         const up = nextUpdates({ now: new Date('2026-10-02T18:00:00Z'), status: { offSky: false }, finkFetchedMonth: '2026-10' });
         expect(up.refresh.toISOString()).toBe('2026-10-05T06:00:00.000Z');
@@ -81,7 +95,7 @@ describe('When the page next changes', () => {
         const up = nextUpdates({ now: new Date('2026-10-02T18:00:00Z'), status, finkFetchedMonth: '2026-10' });
         expect(up.data).toBeNull();
         expect(updateText(up)).toEqual([
-            'This page next refreshes Monday 5 October, 06:00 UTC.',
+            'This page next refreshes Monday 5 October, usually by evening (UTC).',
             'New Rubin data arrives with the first weekly update after Rubin returns to the sky.',
         ]);
     });

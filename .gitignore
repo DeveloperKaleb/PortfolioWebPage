@@ -1,3 +1,6 @@
+# The test tools, rebuilt by `npm install`.
+node_modules/
+
 # Local previews of the Rubin tab, rebuilt from a scratch collector run. Never committed:
 # the real digest lives in the rubin-data repo.
 rubin/dev-digest.json

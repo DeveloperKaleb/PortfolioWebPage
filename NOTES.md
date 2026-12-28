@@ -3722,9 +3722,11 @@ change. Both sources were the owner's choice (2026-10-02):
   refrigeration). As of 25 September Rubin was still off-sky, expecting "a matter of a
   few weeks". rubin-data's maintenance.json was seeded with one window from 2026-07-15,
   no end.
-- **The schedule:** the collector runs every Monday at 06:00 UTC, so the page refreshes
-  weekly. New Rubin data arrives with the first run that is in a month not yet pulled
-  **and** comes after Rubin has sent alerts since the last pull (`shouldPullFink`, with
+- **The schedule:** the collector is set for every Monday at 06:00 UTC, so the page
+  refreshes weekly. GitHub starts it late (9 to 19 hours in the six runs to 2026-12-28),
+  so the page says "usually by evening (UTC)", not an hour, and names today's run
+  until its data arrives or 24 hours pass (`awaitedRun`). New Rubin data arrives with the
+  first run that is in a month not yet pulled **and** comes after Rubin has sent alerts since the last pull (`shouldPullFink`, with
   `state.lastPullNight`). So no Fink requests are made while Rubin is off-sky, and data
   arrives within a week of its return. The tab shows a date for it only when an end is
   announced. The notice is worked out when the page is viewed, so the night count and

@@ -19,7 +19,9 @@
    night or two; four in a row is rarer. */
 export const OFF_SKY_NIGHTS = 4;
 
-/* The collector's weekly run: Monday, 06:00 UTC (its GitHub Actions cron). */
+/* The collector's weekly run: Monday, 06:00 UTC (its GitHub Actions cron). GitHub starts
+   it late, by 9 to 19 hours in the six runs to 2026-12-28, so the page's words
+   (runWords) promise the day and "usually by evening", never the hour. */
 export const RUN_WEEKDAY = 1;
 export const RUN_HOUR_UTC = 6;
 
@@ -71,6 +73,17 @@ export function nextRun(after) {
     return at;
 }
 
+/* How long after its set time a run may still be on its way: the latest of the six runs to
+   2026-12-28 started 19 hours late. Past this it is taken as failed, and the next one named. */
+export const RUN_GRACE_HOURS = 24;
+
+/* The run the page is waiting for: today's, if it is due but its data has not arrived
+   (`collected` is the digest's date), else the next one. */
+export function awaitedRun(now, collected) {
+    const due = nextRun(new Date(now.getTime() - RUN_GRACE_HOURS * 3600000));
+    return due <= now && collected && collected < isoDay(due) ? due : nextRun(now);
+}
+
 /* Whether this run should pull from Fink: once a month, and only if Rubin has sent
    alerts since the last pull. An unknown alert history (statistics unavailable) does
    not block the pull. */
@@ -84,8 +97,8 @@ export function shouldPullFink({ month, finkFetchedMonth, lastPullNight, lastNig
    with the first run that is in a month not yet pulled and after Rubin has sent new
    alerts: so while Rubin is off-sky, the first run after it returns (a date only when an
    end has been announced). */
-export function nextUpdates({ now, status, finkFetchedMonth }) {
-    const refresh = nextRun(now);
+export function nextUpdates({ now, status, finkFetchedMonth, collected }) {
+    const refresh = awaitedRun(now, collected);
     let data = null;
     if (!status.offSky) {
         data = refresh;
@@ -106,7 +119,7 @@ export const dateWords = (iso) => {
     const [y, m, d] = iso.split('-').map(Number);
     return `${d} ${MONTHS[m - 1]} ${y}`;
 };
-export const runWords = (date) => `${date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}, 06:00 UTC`;
+export const runWords = (date) => `${date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}, usually by evening (UTC)`;
 
 /* The notice: whether Rubin is observing, and why if it was announced. Null when Rubin
    is observing and nothing is announced. */
